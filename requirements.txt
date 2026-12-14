@@ -25,3 +25,4 @@ opencv-python==4.8.0.76
 # Utilities
 matplotlib==3.7.2
 requests==2.31.0
+gunicorn==21.2.0
