@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — SignBridge Pro{% endblock %}
+{% block page_id %}dashboard{% endblock %}
+{% block content %}
+<div class="welcome-banner fade-in">
+    <div>
+        <h1 id="welcomeTitle">Welcome to SignBridge Pro</h1>
+        <p>Your AI-powered sign language workspace. Everything runs in your browser —
+            translations, favorites and history stay on this device.</p>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap">
+        <a class="btn btn-primary" href="/translator">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 8l-6 4 6 4V8z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
+            Start Translating</a>
+        <a class="btn btn-secondary" href="/onboarding">Take the Tour</a>
+    </div>
+</div>
+
+<!-- Stats (real local data only) -->
+<div class="grid grid-4 section-block">
+    <div class="glass-card stat-card">
+        <div class="stat-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></div>
+        <div><div class="stat-value" id="statTranslations">0</div><p class="stat-label">Saved translations</p></div>
+    </div>
+    <div class="glass-card stat-card">
+        <div class="stat-icon cyan"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+        <div><div class="stat-value" id="statFavorites">0</div><p class="stat-label">Saved favorites</p></div>
+    </div>
+    <div class="glass-card stat-card">
+        <div class="stat-icon violet"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+        <div><div class="stat-value"><span id="statLetters">0</span>/26</div><p class="stat-label">Letters explored</p></div>
+    </div>
+    <div class="glass-card stat-card">
+        <div class="stat-icon green"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></div>
+        <div><div class="stat-value"><span id="statPhrases">0</span>/<span id="statPhrasesTotal">43</span></div><p class="stat-label">Phrases learned</p></div>
+    </div>
+</div>
+
+<!-- Quick actions -->
+<div class="section-block">
+    <div class="page-header" style="margin-bottom:16px">
+        <div><h2 style="font-size:1.25rem; margin:0">Quick actions</h2></div>
+    </div>
+    <div class="grid grid-4">
+        <a class="glass-card hoverable quick-action-card" href="/translator">
+            <div class="qa-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 8l-6 4 6 4V8z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg></div>
+            <h3>Live Translator</h3><p>Real-time camera translation</p>
+        </a>
+        <a class="glass-card hoverable quick-action-card" href="/text-to-sign">
+            <div class="qa-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg></div>
+            <h3>Text-to-Sign</h3><p>Convert typed text to handshapes</p>
+        </a>
+        <a class="glass-card hoverable quick-action-card" href="/alphabet">
+            <div class="qa-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+            <h3>Alphabet Explorer</h3><p>All 26 verified handshapes</p>
+        </a>
+        <a class="glass-card hoverable quick-action-card" href="/phrases">
+            <div class="qa-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+            <h3>Common Phrases</h3><p>Everyday phrasebook</p>
+        </a>
+    </div>
+</div>
+
+<div class="grid grid-2 section-block">
+    <!-- Recent translations -->
+    <div class="glass-card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+                Recent translations
+            </h3>
+            <a class="btn btn-ghost btn-sm" href="/history">View all</a>
+        </div>
+        <div class="history-list" id="recentTranslations"></div>
+    </div>
+
+    <!-- System status -->
+    <div class="glass-card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.34 1.78.66 2.62a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.46-1.23a2 2 0 0 1 2.11-.45c.84.32 1.72.54 2.62.66A2 2 0 0 1 22 16.92z"/></svg>
+                System status
+            </h3>
+            <span class="badge badge-green"><span class="dot pulse"></span> Live</span>
+        </div>
+        <div id="systemStatus">
+            <div class="status-row"><span class="lbl"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg> AI model</span><span id="statusModel" class="badge badge-muted">checking…</span></div>
+            <div class="status-row"><span class="lbl"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 13a10 10 0 0 1 14 0"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg> API server</span><span id="statusApi" class="badge badge-muted">checking…</span></div>
+            <div class="status-row"><span class="lbl"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 8l-6 4 6 4V8z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg> Camera</span><span id="statusCamera" class="badge badge-muted">not started</span></div>
+            <div class="status-row"><span class="lbl"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/></svg> Speech output</span><span id="statusSpeech" class="badge badge-muted">checking…</span></div>
+            <div class="status-row"><span class="lbl"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Data storage</span><span class="badge badge-cyan">Local browser only</span></div>
+        </div>
+    </div>
+</div>
+
+<!-- Learning shortcuts -->
+<div class="section-block">
+    <div class="page-header" style="margin-bottom:16px">
+        <div>
+            <h2 style="font-size:1.25rem; margin:0">Continue learning</h2>
+            <p class="page-desc" style="font-size:0.85rem">Your progress is tracked locally as you explore.</p>
+        </div>
+        <a class="btn btn-ghost btn-sm" href="/learning">Learning Center</a>
+    </div>
+    <div class="grid grid-3" id="learningShortcuts"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/dashboard.js"></script>
+{% endblock %}

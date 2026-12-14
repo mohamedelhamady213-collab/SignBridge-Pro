@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SignBridge Pro — AI-powered real-time sign language translation and learning platform">
+    <title>SignBridge Pro | AI-Powered Sign Language Translator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/design-system.css">
+    <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<div class="bg-video-wrap" aria-hidden="true">
+    <video autoplay muted loop playsinline preload="auto">
+        <source src="/static/assets/video/background.mp4" type="video/mp4">
+    </video>
+    <div class="bg-video-fallback"></div>
+</div>
+<div class="bg-video-overlay" aria-hidden="true"></div>
+<div class="orb orb-1" aria-hidden="true"></div>
+<div class="orb orb-2" aria-hidden="true"></div>
+
+<div class="landing-page">
+    <!-- ===== Nav ===== -->
+    <nav class="landing-nav" aria-label="Main">
+        <a href="/" class="logo" aria-label="SignBridge Pro home">
+            <svg class="logo-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                <path d="M24 4 L30 18 L46 18 L34 28 L38 44 L24 34 L10 44 L14 28 L2 18 L18 18 Z" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="24" cy="24" r="4" fill="currentColor"/>
+                <path d="M24 8 L24 12 M24 36 L24 40 M8 24 L12 24 M36 24 L40 24" stroke-linecap="round"/>
+            </svg>
+            <span>SignBridge Pro</span>
+        </a>
+        <ul class="nav-links">
+            <li><a href="#features">Features</a></li>
+            <li><a href="#how-it-works">How It Works</a></li>
+            <li><a href="#technology">Technology</a></li>
+            <li><a href="/alphabet">Learn</a></li>
+        </ul>
+        <div class="landing-nav-cta">
+            <a class="btn btn-ghost btn-sm" href="/login">Sign in</a>
+            <a class="btn btn-primary btn-sm" href="/dashboard">Get Started</a>
+        </div>
+    </nav>
+
+    <!-- ===== Hero ===== -->
+    <header class="hero" id="main">
+        <div class="hero-badge fade-in">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="width:15px;height:15px"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            AI-Powered Sign Language Translation
+        </div>
+        <h1 class="hero-title fade-in">Break the <span class="text-gradient">Silence</span><br>Build the Bridge</h1>
+        <p class="hero-sub fade-in">SignBridge Pro translates sign language in real time through your camera — and teaches
+            you authentic ASL handshapes, phrases and fingerspelling with a verified visual library.
+            Communication technology that works for everyone.</p>
+        <div class="hero-actions fade-in">
+            <a class="btn btn-primary btn-lg" href="/dashboard">
+                Get Started
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </a>
+            <a class="btn btn-secondary btn-lg" href="#features">Explore Features</a>
+        </div>
+        <div class="hero-stats fade-in">
+            <div class="hero-stat"><div class="num">26</div><div class="lbl">ASL Letters</div></div>
+            <div class="hero-stat"><div class="num">32+</div><div class="lbl">Common Phrases</div></div>
+            <div class="hero-stat"><div class="num">Real-time</div><div class="lbl">AI Translation</div></div>
+            <div class="hero-stat"><div class="num">100%</div><div class="lbl">In-Browser &amp; Free</div></div>
+        </div>
+    </header>
+
+    <!-- ===== Features ===== -->
+    <section class="landing-section" id="features">
+        <div class="landing-section-head reveal">
+            <span class="landing-eyebrow">Features</span>
+            <h2>Everything you need to communicate and learn</h2>
+            <p>From live AI translation to a verified handshape library — one consistent, premium platform.</p>
+        </div>
+        <div class="grid grid-3">
+            <div class="glass-card hoverable feature-card reveal">
+                <div class="feature-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 8l-6 4 6 4V8z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg></div>
+                <h3>Live AI Translator</h3>
+                <p>Start your camera and translate handshapes in real time. A TensorFlow CNN grades every frame, with confidence scores and top matches shown live.</p>
+            </div>
+            <div class="glass-card hoverable feature-card reveal">
+                <div class="feature-icon violet"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+                <h3>Verified A–Z Library</h3>
+                <p>Every letter of the alphabet has its own authentic, consistent handshape illustration — including movement guides for J and Z.</p>
+            </div>
+            <div class="glass-card hoverable feature-card reveal">
+                <div class="feature-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg></div>
+                <h3>Text-to-Sign Studio</h3>
+                <p>Type any word or sentence and watch it become a sequence of real handshape images — then copy it, speak it, or replay it.</p>
+            </div>
+            <div class="glass-card hoverable feature-card reveal">
+                <div class="feature-icon violet"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+                <h3>Phrasebook &amp; Lessons</h3>
+                <p>Thirty-two common phrases across eight everyday categories, plus guided learning paths that track your progress automatically.</p>
+            </div>
+            <div class="glass-card hoverable feature-card reveal">
+                <div class="feature-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></div>
+                <h3>Speech Built In</h3>
+                <p>Hear any translation spoken aloud with the Web Speech API, or control when it speaks — auto-speak and rate are in your settings.</p>
+            </div>
+            <div class="glass-card hoverable feature-card reveal">
+                <div class="feature-icon violet"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M4 9h16"/><path d="M9 9v3a6 6 0 0 0 6 6"/><path d="M15 9v9a3 3 0 0 1-3 3"/></svg></div>
+                <h3>Accessible by Design</h3>
+                <p>High contrast mode, adjustable font sizes, reduced motion, keyboard shortcuts and honest local-only data handling.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== How it works ===== -->
+    <section class="landing-section" id="how-it-works">
+        <div class="landing-section-head reveal">
+            <span class="landing-eyebrow">How it works</span>
+            <h2>Four steps from gesture to words</h2>
+            <p>The AI pipeline runs in your browser and a lightweight Flask backend.</p>
+        </div>
+        <div class="grid grid-4 steps-grid">
+            <div class="glass-card step-card reveal"><div class="step-num">01</div><h3>Allow your camera</h3><p>Grant one-time permission. Video never leaves your device — frames are downscaled to 28×28 grayscale for the model.</p></div>
+            <div class="glass-card step-card reveal"><div class="step-num">02</div><h3>Hands are detected</h3><p>MediaPipe Hands finds 21 landmarks per frame and visualizes the tracking skeleton over the live video.</p></div>
+            <div class="glass-card step-card reveal"><div class="step-num">03</div><h3>The CNN predicts</h3><p>A five-frame buffer is sent to the trained TensorFlow model, which returns the letter plus top-3 alternatives with confidence.</p></div>
+            <div class="glass-card step-card reveal"><div class="step-num">04</div><h3>Translation appears</h3><p>Stable detections append to your translation. Speak it, copy it, review it in history — your session, your data.</p></div>
+        </div>
+    </section>
+
+    <!-- ===== Alphabet strip ===== -->
+    <section class="landing-section">
+        <div class="landing-section-head reveal">
+            <span class="landing-eyebrow">Learn</span>
+            <h2>The full ASL alphabet, beautifully illustrated</h2>
+            <p>Tap any handshape to open its step-by-step guide in the Alphabet Explorer.</p>
+        </div>
+        <div class="glass-card reveal" style="padding:20px">
+            <div class="alphabet-strip" id="landingAlphabet"></div>
+        </div>
+        <div style="text-align:center; margin-top:24px" class="reveal">
+            <a class="btn btn-violet" href="/alphabet">Open Alphabet Explorer</a>
+        </div>
+    </section>
+
+    <!-- ===== Technology ===== -->
+    <section class="landing-section" id="technology">
+        <div class="landing-section-head reveal">
+            <span class="landing-eyebrow">Technology</span>
+            <h2>Built on a real, trained AI model</h2>
+            <p>Not a simulation — the same CNN that trains on the Sign Language MNIST dataset serves your predictions.</p>
+        </div>
+        <div class="grid grid-2">
+            <div class="glass-card hoverable reveal" style="padding:26px">
+                <h3 style="display:flex; align-items:center; gap:10px">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;color:var(--cyan)" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg>
+                    TensorFlow CNN
+                </h3>
+                <p style="margin-bottom:0">A convolutional neural network trained on labeled 28×28 grayscale hand images across 27 classes (A–Z + space). Prediction, preprocessing and the API contract are preserved exactly as trained.</p>
+            </div>
+            <div class="glass-card hoverable reveal" style="padding:26px">
+                <h3 style="display:flex; align-items:center; gap:10px">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;color:var(--violet)" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+                    MediaPipe Hands
+                </h3>
+                <p style="margin-bottom:0">Google's MediaPipe tracks 21 hand landmarks per frame in the browser, powering the live skeleton overlay and the sentences mode heuristic detection.</p>
+            </div>
+            <div class="glass-card hoverable reveal" style="padding:26px">
+                <h3 style="display:flex; align-items:center; gap:10px">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;color:var(--blue)" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                    Flask Backend
+                </h3>
+                <p style="margin-bottom:0">A compact Flask server loads the SavedModel and exposes <code>/api/predict</code> and <code>/api/batch_predict</code> — untouched original endpoints that the new frontend calls exactly as before.</p>
+            </div>
+            <div class="glass-card hoverable reveal" style="padding:26px">
+                <h3 style="display:flex; align-items:center; gap:10px">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;color:var(--green)" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    Web Speech API
+                </h3>
+                <p style="margin-bottom:0">Text-to-speech reads translations aloud in your browser — rate and voice are adjustable, and auto-speak can follow every detection.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== Sample testimonials (clearly labeled demo content) ===== -->
+    <section class="landing-section">
+        <div class="landing-section-head reveal">
+            <span class="landing-eyebrow">Feedback</span>
+            <h2>What early users say</h2>
+            <p style="font-size:0.8rem; color:var(--text-muted)">Sample feedback shown for demonstration purposes — not verified user quotes.</p>
+        </div>
+        <div class="testimonial-grid">
+            <div class="glass-card testimonial-card reveal">
+                <p class="quote">“The confidence meter and top-3 predictions make it easy to trust — or question — every letter. That transparency is what sold me on using it in class.”</p>
+                <div class="testimonial-author">
+                    <span class="avatar">D</span>
+                    <div class="who"><div class="name">D. Ramirez</div><div class="role">Sample — Interpreter</div></div>
+                </div>
+            </div>
+            <div class="glass-card testimonial-card reveal">
+                <p class="quote">“The alphabet explorer with real handshape images helped me fix my G and H in ten minutes. My webcam translation accuracy jumped immediately.”</p>
+                <div class="testimonial-author">
+                    <span class="avatar">K</span>
+                    <div class="who"><div class="name">K. Osei</div><div class="role">Sample — Student</div></div>
+                </div>
+            </div>
+            <div class="glass-card testimonial-card reveal">
+                <p class="quote">“Everything runs locally and nothing about the data handling is hidden. For an accessibility tool, that honesty matters as much as the features.”</p>
+                <div class="testimonial-author">
+                    <span class="avatar">M</span>
+                    <div class="who"><div class="name">M. Chen</div><div class="role">Sample — Educator</div></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== CTA ===== -->
+    <section class="landing-cta reveal">
+        <h2>Ready to start signing?</h2>
+        <p>Open the live translator, explore the alphabet, or take your first lesson — no account required.</p>
+        <div class="hero-actions" style="justify-content:center">
+            <a class="btn btn-primary btn-lg" href="/translator">Open Live Translator</a>
+            <a class="btn btn-secondary btn-lg" href="/onboarding">Take the Tour</a>
+        </div>
+    </section>
+
+    <!-- ===== Footer ===== -->
+    <footer class="landing-footer">
+        <div class="landing-footer-grid">
+            <div>
+                <a href="/" class="logo">
+                    <svg class="logo-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                        <path d="M24 4 L30 18 L46 18 L34 28 L38 44 L24 34 L10 44 L14 28 L2 18 L18 18 Z" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="24" cy="24" r="4" fill="currentColor"/>
+                    </svg>
+                    <span>SignBridge Pro</span>
+                </a>
+                <p class="about-blurb">Breaking communication barriers through AI technology. Built with TensorFlow, MediaPipe, Flask and the Web Speech API.</p>
+            </div>
+            <div>
+                <h4>Platform</h4>
+                <ul>
+                    <li><a href="/dashboard">Dashboard</a></li>
+                    <li><a href="/translator">Live Translator</a></li>
+                    <li><a href="/text-to-sign">Text-to-Sign</a></li>
+                    <li><a href="/history">History</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>Learning</h4>
+                <ul>
+                    <li><a href="/learning">Learning Center</a></li>
+                    <li><a href="/alphabet">Alphabet Explorer</a></li>
+                    <li><a href="/phrases">Common Phrases</a></li>
+                    <li><a href="/favorites">Favorites</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>Support</h4>
+                <ul>
+                    <li><a href="/help">Help Center</a></li>
+                    <li><a href="/accessibility">Accessibility</a></li>
+                    <li><a href="/settings">Settings</a></li>
+                    <li><a href="/about">About</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="landing-footer-bottom">
+            <span>© 2024–2026 SignBridge Pro. All rights reserved.</span>
+            <span>Developed by <strong style="color:var(--text-secondary)">Yousef Elgohary</strong></span>
+        </div>
+    </footer>
+</div>
+
+<script src="/static/js/icons.js"></script>
+<script src="/static/js/data.js"></script>
+<script src="/static/js/store.js"></script>
+<script src="/static/js/ui.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const SB = window.SB, Data = window.SBData;
+    /* Alphabet strip from the real verified image library */
+    const strip = document.getElementById('landingAlphabet');
+    if (strip) {
+        strip.innerHTML = Data.LETTERS.map(L => `
+            <a class="mini-letter" href="/alphabet?letter=${L}" title="Letter ${L} — ${Data.SIGNS[L].name}" aria-label="Letter ${L}">
+                <img src="${Data.IMG}asl_${L}.png" alt="ASL handshape for letter ${L}" loading="lazy" data-letter="${L}">
+            </a>`).join('');
+        strip.querySelectorAll('img').forEach(img => img.addEventListener('error', () => {
+            img.replaceWith(Object.assign(document.createElement('div'), {
+                textContent: img.dataset.letter,
+                style: 'font-weight:800;color:#0B1020;font-size:1.4rem;'
+            }));
+        }, { once: true }));
+    }
+    /* Reveal on scroll */
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('active'); }), { threshold: 0.08 });
+    document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+    /* Welcome toast */
+    setTimeout(() => SB.toast('Welcome to SignBridge Pro — explore the platform!', 'success'), 900);
+});
+</script>
+</body>
+</html>

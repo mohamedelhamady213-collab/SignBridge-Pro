@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Learning Center — SignBridge Pro{% endblock %}
+{% block page_id %}learning{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Learning Center</h1>
+        <p class="page-desc">Guided paths from your first handshape to full phrases. Progress is tracked
+            automatically as you explore — locally, on this device.</p>
+    </div>
+</div>
+
+<!-- Progress overview -->
+<div class="grid grid-3 section-block">
+    <div class="glass-card stat-card">
+        <div class="stat-icon violet"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+        <div style="flex:1">
+            <div class="stat-value"><span id="lettersDone">0</span>/26</div><p class="stat-label">Letters explored</p>
+            <div class="progress-track" style="margin-top:8px"><div class="progress-fill" id="lettersBar" style="width:0"></div></div>
+        </div>
+    </div>
+    <div class="glass-card stat-card">
+        <div class="stat-icon cyan"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+        <div style="flex:1">
+            <div class="stat-value"><span id="phrasesDone">0</span>/32</div><p class="stat-label">Phrases learned</p>
+            <div class="progress-track" style="margin-top:8px"><div class="progress-fill success" id="phrasesBar" style="width:0"></div></div>
+        </div>
+    </div>
+    <div class="glass-card stat-card">
+        <div class="stat-icon green"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+        <div style="flex:1">
+            <div class="stat-value" id="favCount">0</div><p class="stat-label">Saved favorites</p>
+            <a href="/favorites" class="form-hint" style="display:block; margin-top:8px">Open Favorites →</a>
+        </div>
+    </div>
+</div>
+
+<!-- Learning paths -->
+<div class="section-block">
+    <div class="page-header" style="margin-bottom:16px">
+        <div>
+            <h2 style="font-size:1.25rem; margin:0">Beginner learning paths</h2>
+            <p class="page-desc" style="font-size:0.85rem">Work through the paths in order — each step links to the page where you practice it.</p>
+        </div>
+    </div>
+    <div class="grid grid-2" id="lessonGrid"></div>
+</div>
+
+<!-- Categories -->
+<div class="section-block">
+    <div class="page-header" style="margin-bottom:16px">
+        <div><h2 style="font-size:1.25rem; margin:0">Learning categories</h2></div>
+    </div>
+    <div class="grid grid-4">
+        <a class="glass-card hoverable category-card" href="/alphabet">
+            <div class="cat-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+            <div><h3>Alphabet</h3><p>26 handshapes A–Z</p></div>
+            <span class="badge badge-cyan count-badge">26</span>
+        </a>
+        <a class="glass-card hoverable category-card" href="#numbersSection" id="numbersCategoryCard">
+            <div class="cat-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
+            <div><h3>Numbers</h3><p>Count 1 – 10 in ASL</p></div>
+            <span class="badge badge-green count-badge">10</span>
+        </a>
+        <a class="glass-card hoverable category-card" href="/phrases?cat=Food%20%26%20Drinks">
+            <div class="cat-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+            <div><h3>Food &amp; Drinks</h3><p>Snacks, meals, thirst</p></div>
+            <span class="badge badge-cyan count-badge">5</span>
+        </a>
+        <a class="glass-card hoverable category-card" href="/phrases">
+            <div class="cat-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+            <div><h3>Phrases</h3><p>10 everyday categories</p></div>
+            <span class="badge badge-violet count-badge">43</span>
+        </a>
+        <a class="glass-card hoverable category-card" href="/text-to-sign">
+            <div class="cat-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg></div>
+            <div><h3>Fingerspelling</h3><p>Practice in the Studio</p></div>
+            <span class="badge badge-green count-badge">Play</span>
+        </a>
+        <a class="glass-card hoverable category-card" href="/translator">
+            <div class="cat-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 8l-6 4 6 4V8z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg></div>
+            <div><h3>Live practice</h3><p>Sign to the camera</p></div>
+            <span class="badge badge-amber count-badge">AI</span>
+        </a>
+    </div>
+</div>
+
+<!-- Numbers 1-10 -->
+<div class="section-block" id="numbersSection">
+    <div class="page-header" style="margin-bottom:16px">
+        <div>
+            <h2 style="font-size:1.25rem; margin:0">Numbers 1 – 10</h2>
+            <p class="page-desc" style="font-size:0.85rem">Authentic ASL number handshapes with positioning and
+                step-by-step instructions. Numbers 6–9 are thumb-touch combinations; ten is a wrist shake.</p>
+        </div>
+        <span class="badge badge-amber" id="numbersAssetBadge">Handshape images pending verification</span>
+    </div>
+    <div class="grid grid-auto" id="numbersGrid"></div>
+</div>
+
+<!-- Tips -->
+<div class="glass-card section-block">
+    <div class="card-header">
+        <h3 class="card-title">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
+            Tips for faster learning
+        </h3>
+    </div>
+    <ul style="color:var(--text-secondary); font-size:0.92rem; line-height:1.8; padding-left:20px; margin:0">
+        <li>Learn the letter <strong>shapes first</strong>, then add J and Z movement — they reuse the I and index-point shapes.</li>
+        <li>Compare confusable pairs: <strong>M / N / T</strong> (three, two, one knuckles over the thumb) and <strong>U / V</strong> (together vs. spread).</li>
+        <li>Practice in front of a mirror, then check yourself in the <strong>Live Translator</strong> to see what the AI sees.</li>
+        <li>Use facial expression — in ASL it carries grammar, especially for questions.</li>
+        <li>Save tricky letters with the ★ button so you can revisit them quickly from <strong>Favorites</strong>.</li>
+    </ul>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/learning.js"></script>
+<script>window.SBPage = 'learning';</script>
+{% endblock %}

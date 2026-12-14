@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Accessibility Center — SignBridge Pro{% endblock %}
+{% block page_id %}accessibility{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Accessibility Center</h1>
+        <p class="page-desc">Display, motion and interaction options that actually work — every control here
+            applies instantly and is remembered on this device.</p>
+    </div>
+</div>
+
+<div class="grid grid-2 section-block">
+    <div class="glass-card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+                Font size
+            </h3>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap">
+            <button class="chip" data-fs="normal">Normal</button>
+            <button class="chip" data-fs="large">Large</button>
+            <button class="chip" data-fs="xlarge">Extra large</button>
+        </div>
+        <p class="form-hint">Applies to all platform text immediately.</p>
+    </div>
+
+    <div class="glass-card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 0 0 20z" fill="currentColor" stroke="none"/></svg>
+                Contrast &amp; motion
+            </h3>
+        </div>
+        <div class="settings-row">
+            <div><div class="s-label">High contrast mode</div><div class="s-desc">Stronger borders and brighter secondary text</div></div>
+            <div class="s-control"><div class="toggle-switch" id="acHighContrast" role="switch" tabindex="0"></div></div>
+        </div>
+        <div class="settings-row">
+            <div><div class="s-label">Reduced motion</div><div class="s-desc">Disables animations and transitions across the platform (also respects your system setting)</div></div>
+            <div class="s-control"><div class="toggle-switch" id="acReducedMotion" role="switch" tabindex="0"></div></div>
+        </div>
+    </div>
+
+    <div class="glass-card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                Speech preferences
+            </h3>
+        </div>
+        <div class="settings-row">
+            <div><div class="s-label">Auto-speak detections</div><div class="s-desc">Speak each accepted sign automatically in the Live Translator</div></div>
+            <div class="s-control"><div class="toggle-switch" id="acAutoSpeak" role="switch" tabindex="0"></div></div>
+        </div>
+        <div class="settings-row">
+            <div><div class="s-label">Speech rate</div><div class="s-desc">Speaking speed for all spoken text</div></div>
+            <div class="s-control"><input type="range" id="acSpeechRate" min="0.5" max="1.5" step="0.05"><span class="range-value" id="acSpeechRateVal">0.9×</span></div>
+        </div>
+        <a class="form-hint" href="/settings" style="display:block; margin-top:8px">Voice selection lives in Settings → Speech →</a>
+    </div>
+
+    <div class="glass-card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6"/></svg>
+                Keyboard navigation
+            </h3>
+        </div>
+        <div class="status-row"><span class="lbl"><kbd>/</kbd></span><span style="color:var(--text-secondary)">Focus global search</span></div>
+        <div class="status-row"><span class="lbl"><kbd>t</kbd></span><span style="color:var(--text-secondary)">Open Live Translator</span></div>
+        <div class="status-row"><span class="lbl"><kbd>d</kbd></span><span style="color:var(--text-secondary)">Open Dashboard</span></div>
+        <div class="status-row"><span class="lbl"><kbd>a</kbd></span><span style="color:var(--text-secondary)">Open Alphabet Explorer</span></div>
+        <div class="status-row"><span class="lbl"><kbd>Esc</kbd></span><span style="color:var(--text-secondary)">Close dialogs and panels</span></div>
+        <div class="status-row"><span class="lbl"><kbd>Tab</kbd></span><span style="color:var(--text-secondary)">Move between interactive elements (visible focus rings)</span></div>
+        <p class="form-hint" style="margin-top:10px">A “Skip to main content” link is provided as the first focusable element on every page.</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/pages.js"></script>
+<script>window.SBPage = 'accessibility';</script>
+{% endblock %}

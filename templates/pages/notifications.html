@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Notifications — SignBridge Pro{% endblock %}
+{% block page_id %}notifications{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Notifications Center</h1>
+        <p class="page-desc">Local in-app notifications: platform tips, learning reminders and system status.
+            There is no external push service — everything here is generated on this device.</p>
+    </div>
+    <div class="page-header-actions">
+        <button class="btn btn-secondary btn-sm" id="markAllBtn">Mark all read</button>
+        <button class="btn btn-outline-danger btn-sm" id="clearAllBtn">Clear all</button>
+    </div>
+</div>
+
+<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px" id="notifChips">
+    <button class="chip active" data-cat="all">All</button>
+    <button class="chip" data-cat="system">System</button>
+    <button class="chip" data-cat="learning">Learning</button>
+    <button class="chip" data-cat="tips">Tips</button>
+</div>
+
+<div class="glass-card">
+    <div id="notifList"></div>
+    <div class="empty-state" id="notifEmpty" style="display:none">
+        <div class="empty-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div>
+        <h3>You're all caught up</h3>
+        <p>No notifications in this category. New tips appear as you use the platform.</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/pages.js"></script>
+<script>window.SBPage = 'notifications';</script>
+{% endblock %}

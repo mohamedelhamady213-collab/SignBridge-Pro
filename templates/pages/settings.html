@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Settings — SignBridge Pro{% endblock %}
+{% block page_id %}settings{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Settings Center</h1>
+        <p class="page-desc">Organized preferences for translation, camera, appearance and speech.
+            Everything is saved locally in your browser and applied instantly.</p>
+    </div>
+    <div class="page-header-actions">
+        <button class="btn btn-outline-danger btn-sm" id="resetAllSettings">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/><path d="M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            Reset all</button>
+    </div>
+</div>
+
+<div class="tabs" data-group="settings">
+    <button class="tab-btn active" data-tab="translation">Translation</button>
+    <button class="tab-btn" data-tab="appearance">Appearance &amp; Video</button>
+    <button class="tab-btn" data-tab="speech">Speech</button>
+    <button class="tab-btn" data-tab="camera">Camera</button>
+</div>
+
+<!-- Translation -->
+<div class="tab-panel active" data-group="settings" data-panel="translation">
+    <div class="glass-card">
+        <div class="settings-row">
+            <div><div class="s-label">Confidence threshold</div><div class="s-desc">Minimum model confidence required before a sign is accepted into the translation</div></div>
+            <div class="s-control"><input type="range" id="setThreshold" min="0.3" max="0.95" step="0.05"><span class="range-value" id="setThresholdVal">70%</span></div>
+        </div>
+        <div class="settings-row">
+            <div><div class="s-label">Detection cooldown</div><div class="s-desc">Delay before the same letter can be detected again (prevents letter spam)</div></div>
+            <div class="s-control"><input type="range" id="setCooldown" min="500" max="3000" step="100"><span class="range-value" id="setCooldownVal">1500ms</span></div>
+        </div>
+        <div class="settings-row">
+            <div><div class="s-label">Skeleton visibility</div><div class="s-desc">Show the MediaPipe hand-tracking overlay on the camera feed</div></div>
+            <div class="s-control"><div class="toggle-switch" id="setSkeleton" role="switch" tabindex="0"></div></div>
+        </div>
+        <div class="settings-row">
+            <div><div class="s-label">Automatic speech</div><div class="s-desc">Speak every detected sign or phrase out loud as it is accepted</div></div>
+            <div class="s-control"><div class="toggle-switch" id="setAutoSpeak" role="switch" tabindex="0"></div></div>
+        </div>
+        <div class="settings-row">
+            <div><div class="s-label">Keep translation history</div><div class="s-desc">Save accepted translations to the local history page</div></div>
+            <div class="s-control"><div class="toggle-switch" id="setHistory" role="switch" tabindex="0"></div></div>
+        </div>
+    </div>
+</div>
+
+<!-- Appearance -->
+<div class="tab-panel" data-group="settings" data-panel="appearance">
+    <div class="glass-card">
+        <div class="settings-row">
+            <div><div class="s-label">Interface theme</div><div class="s-desc">Dark navy (default) or a clean light appearance — applies instantly on every page</div></div>
+            <div class="s-control">
+                <select class="select" id="setTheme" style="width:170px" aria-label="Interface theme">
+                    <option value="dark">Dark navy (default)</option>
+                    <option value="light">Light</option>
+                </select>
+            </div>
+        </div>
+        <div class="settings-row">
+            <div><div class="s-label">Background video</div><div class="s-desc">The ambient full-screen background video behind the interface</div></div>
+            <div class="s-control"><div class="toggle-switch" id="setVideoBg" role="switch" tabindex="0"></div></div>
+        </div>
+        <div class="settings-row">
+            <div><div class="s-label">Video opacity</div><div class="s-desc">How visible the background video is behind the dark overlay</div></div>
+            <div class="s-control"><input type="range" id="setVideoOpacity" min="0" max="0.8" step="0.05"><span class="range-value" id="setVideoOpacityVal">30%</span></div>
+        </div>
+        <div class="settings-row">
+            <div><div class="s-label">Subtle video blur</div><div class="s-desc">Blur the background video slightly so content stands out</div></div>
+            <div class="s-control"><div class="toggle-switch" id="setVideoBlur" role="switch" tabindex="0"></div></div>
+        </div>
+        <div class="settings-row">
+            <div><div class="s-label">Interface font size</div><div class="s-desc">Larger text across the whole platform</div></div>
+            <div class="s-control">
+                <select class="select" id="setFontSize" style="width:150px">
+                    <option value="normal">Normal</option>
+                    <option value="large">Large</option>
+                    <option value="xlarge">Extra large</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    <div class="alert alert-info" style="margin-top:16px">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span>More display options (high contrast, reduced motion) live in the <a href="/accessibility">Accessibility Center</a>.</span>
+    </div>
+</div>
+
+<!-- Speech -->
+<div class="tab-panel" data-group="settings" data-panel="speech">
+    <div class="glass-card">
+        <div class="settings-row">
+            <div><div class="s-label">Speech rate</div><div class="s-desc">Speaking speed for spoken translations</div></div>
+            <div class="s-control"><input type="range" id="setSpeechRate" min="0.5" max="1.5" step="0.05"><span class="range-value" id="setSpeechRateVal">0.9×</span></div>
+        </div>
+        <div class="settings-row">
+            <div><div class="s-label">Voice</div><div class="s-desc">Preferred system voice (browser-provided)</div></div>
+            <div class="s-control"><select class="select" id="setVoice" style="max-width:260px"><option value="">System default</option></select></div>
+        </div>
+        <div style="margin-top:14px">
+            <button class="btn btn-secondary btn-sm" id="testSpeechBtn">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                Test voice</button>
+        </div>
+    </div>
+</div>
+
+<!-- Camera -->
+<div class="tab-panel" data-group="settings" data-panel="camera">
+    <div class="glass-card">
+        <div class="step-guide">
+            <div class="guide-step"><div class="g-num">1</div><div class="g-body"><h4>Permission lives in the browser</h4><p>Camera access is granted per-site via your browser. If translation cannot start, click the padlock / camera icon in the address bar and set Camera to “Allow”, then reload.</p></div></div>
+            <div class="guide-step"><div class="g-num">2</div><div class="g-body"><h4>Best camera setup</h4><p>Use a front-facing webcam at 640×480 (requested automatically). Keep your hand 40–80 cm from the lens with your whole hand in frame.</p></div></div>
+            <div class="guide-step"><div class="g-num">3</div><div class="g-body"><h4>Lighting matters most</h4><p>Face a window or lamp. Backlighting turns your hand into a silhouette and both MediaPipe and the CNN lose accuracy.</p></div></div>
+            <div class="guide-step"><div class="g-num">4</div><div class="g-body"><h4>Performance</h4><p>The decorative background video never affects prediction speed — camera frames are processed independently at 28×28 grayscale. If your device is slow, disable the background video in Appearance.</p></div></div>
+        </div>
+        <div style="margin-top:16px"><a class="btn btn-primary btn-sm" href="/translator">Open Live Translator to test</a></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/pages.js"></script>
+<script>window.SBPage = 'settings';</script>
+{% endblock %}

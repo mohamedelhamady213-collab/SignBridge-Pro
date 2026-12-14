@@ -1,0 +1,72 @@
+{% extends "auth_base.html" %}
+{% block title %}Create Account — SignBridge Pro{% endblock %}
+{% block card_class %}wide{% endblock %}
+{% block content %}
+<a class="auth-back" href="/">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+    Back to home
+</a>
+<div class="auth-head">
+    <a href="/" class="logo" aria-label="SignBridge Pro">
+        <svg class="logo-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <path d="M24 4 L30 18 L46 18 L34 28 L38 44 L24 34 L10 44 L14 28 L2 18 L18 18 Z" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="24" cy="24" r="4" fill="currentColor"/>
+            <path d="M24 8 L24 12 M24 36 L24 40 M8 24 L12 24 M36 24 L40 24" stroke-linecap="round"/>
+        </svg>
+        <span>SignBridge Pro</span>
+    </a>
+    <h1>Create your account</h1>
+    <p>Join SignBridge Pro and start learning today</p>
+</div>
+
+<div class="alert alert-info" style="font-size:0.82rem">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+    <span><strong>Note:</strong> registration creates a <strong>local demo profile in your browser</strong>.
+    No server account system exists in the current backend.</span>
+</div>
+
+<form id="registerForm" novalidate>
+    <div class="form-group">
+        <label class="form-label" for="regName">Full name</label>
+        <input class="input" type="text" id="regName" placeholder="e.g. Alex Morgan" autocomplete="name" required>
+        <p class="input-error" id="regNameError">Please enter your full name (at least 2 characters).</p>
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="regEmail">Email</label>
+        <input class="input" type="email" id="regEmail" placeholder="you@example.com" autocomplete="email" required>
+        <p class="input-error" id="regEmailError">Please enter a valid email address.</p>
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="regPassword">Password</label>
+        <div class="input-wrap">
+            <input class="input" type="password" id="regPassword" placeholder="At least 8 characters" autocomplete="new-password" required>
+            <button class="input-action" type="button" id="toggleRegPw" aria-label="Show or hide password">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+        </div>
+        <div class="password-strength" id="pwStrength" aria-live="polite">
+            <div class="seg" id="seg1"></div>
+            <div class="seg" id="seg2"></div>
+            <div class="seg" id="seg3"></div>
+            <div class="seg" id="seg4"></div>
+            <span class="lbl" id="pwStrengthLabel">Strength</span>
+        </div>
+        <p class="input-error" id="regPasswordError">Password must be at least 8 characters.</p>
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="regConfirm">Confirm password</label>
+        <input class="input" type="password" id="regConfirm" placeholder="Repeat your password" autocomplete="new-password" required>
+        <p class="input-error" id="regConfirmError">Passwords do not match.</p>
+    </div>
+    <div class="form-group">
+        <label class="checkbox-row">
+            <input type="checkbox" id="regTerms" required>
+            <span>I agree to use this platform responsibly and understand my data is stored locally in my browser.</span>
+        </label>
+        <p class="input-error" id="regTermsError">Please accept to continue.</p>
+    </div>
+    <button class="btn btn-primary btn-block btn-lg" type="submit" id="registerSubmit">Create Account</button>
+</form>
+
+<p class="auth-alt">Already have an account? <a href="/login">Sign in</a></p>
+{% endblock %}

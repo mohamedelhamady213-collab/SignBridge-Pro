@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Favorites — SignBridge Pro{% endblock %}
+{% block page_id %}favorites{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Favorites &amp; Saved Signs</h1>
+        <p class="page-desc">Everything you starred across the platform — letters, phrases and sentences —
+            organized in one place. Saved locally on this device.</p>
+    </div>
+</div>
+
+<div class="tabs" data-group="fav" role="tablist">
+    <button class="tab-btn active" data-tab="letters" role="tab" aria-selected="true">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Letters <span class="badge badge-muted" id="favLettersCount">0</span></button>
+    <button class="tab-btn" data-tab="phrases" role="tab" aria-selected="false">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Phrases <span class="badge badge-muted" id="favPhrasesCount">0</span></button>
+    <button class="tab-btn" data-tab="sentences" role="tab" aria-selected="false">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 8l-6 4 6 4V8z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
+        Sentences <span class="badge badge-muted" id="favSentencesCount">0</span></button>
+    <button class="tab-btn" data-tab="numbers" role="tab" aria-selected="false">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+        Numbers <span class="badge badge-muted" id="favNumbersCount">0</span></button>
+</div>
+
+<div class="tab-panel active" data-group="fav" data-panel="letters">
+    <div class="grid grid-auto" id="favLetters"></div>
+    <div class="empty-state" id="favLettersEmpty" style="display:none">
+        <div class="empty-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+        <h3>No saved letters yet</h3>
+        <p>Star any letter in the Alphabet Explorer to keep it here for quick review.</p>
+        <a class="btn btn-primary btn-sm" href="/alphabet">Open Alphabet Explorer</a>
+    </div>
+</div>
+
+<div class="tab-panel" data-group="fav" data-panel="phrases">
+    <div class="grid grid-3" id="favPhrases"></div>
+    <div class="empty-state" id="favPhrasesEmpty" style="display:none">
+        <div class="empty-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+        <h3>No saved phrases yet</h3>
+        <p>Star phrases in the Common Phrases library to build your personal phrasebook.</p>
+        <a class="btn btn-primary btn-sm" href="/phrases">Open Common Phrases</a>
+    </div>
+</div>
+
+<div class="tab-panel" data-group="fav" data-panel="sentences">
+    <div class="grid grid-3" id="favSentences"></div>
+    <div class="empty-state" id="favSentencesEmpty" style="display:none">
+        <div class="empty-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+        <h3>No saved sentences yet</h3>
+        <p>Star a sentence card in the Live Translator's sentences mode.</p>
+        <a class="btn btn-primary btn-sm" href="/translator">Open Live Translator</a>
+    </div>
+</div>
+
+<div class="tab-panel" data-group="fav" data-panel="numbers">
+    <div class="grid grid-auto" id="favNumbers"></div>
+    <div class="empty-state" id="favNumbersEmpty" style="display:none">
+        <div class="empty-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
+        <h3>No saved numbers yet</h3>
+        <p>Star number cards in the Learning Center's Numbers section to keep them handy.</p>
+        <a class="btn btn-primary btn-sm" href="/learning#numbersSection">Open Numbers</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/learning.js"></script>
+<script>window.SBPage = 'favorites';</script>
+{% endblock %}

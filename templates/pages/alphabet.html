@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Alphabet Explorer — SignBridge Pro{% endblock %}
+{% block page_id %}alphabet{% endblock %}
+{% block content %}
+<!-- ===== Grid view ===== -->
+<div id="alphabetGridView">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">ASL Alphabet Explorer</h1>
+            <p class="page-desc">All 26 letters with authentic handshape illustrations. Click any letter for
+                positioning, finger placement and step-by-step learning instructions — including the
+                movement letters J and Z.</p>
+        </div>
+        <div class="page-header-actions">
+            <span class="badge badge-green"><span class="dot pulse"></span> 26 verified handshapes</span>
+        </div>
+    </div>
+
+    <div class="glass-card" style="margin-bottom:22px">
+        <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center">
+            <div class="search-box" style="flex:1; min-width:220px">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="search" class="input" id="letterSearch" placeholder="Search a letter (e.g. F) or handshape name (e.g. fist)…" aria-label="Search letters">
+            </div>
+            <button class="chip" id="showFavOnly">★ Favorites only</button>
+        </div>
+    </div>
+
+    <div class="grid grid-auto" id="alphabetGrid"></div>
+</div>
+
+<!-- ===== Detail view ===== -->
+<div id="letterDetailView" style="display:none">
+    <div class="page-header">
+        <div>
+            <button class="btn btn-ghost btn-sm" id="backToGrid" style="margin-bottom:10px">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+                All letters</button>
+            <h1 class="page-title" id="detailLetterTitle">Letter A</h1>
+            <p class="page-desc" id="detailLetterName">—</p>
+        </div>
+        <div class="page-header-actions" id="detailFavSlot"></div>
+    </div>
+
+    <div class="letter-detail-hero">
+        <div class="glass-card">
+            <div class="sign-tile" style="width:100%; aspect-ratio:1" id="detailImageWrap"></div>
+            <div style="display:flex; gap:10px; margin-top:16px; justify-content:center; flex-wrap:wrap">
+                <button class="btn btn-secondary btn-sm" id="speakLetterBtn">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                    Hear pronunciation</button>
+                <a class="btn btn-ghost btn-sm" id="tryInStudio" href="/text-to-sign">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+                    Practice in Studio</a>
+            </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:18px">
+            <div class="glass-card">
+                <div class="detail-section" style="margin-top:0">
+                    <h4><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/></svg> Correct hand positioning</h4>
+                    <p id="detailPositioning"></p>
+                </div>
+                <div class="detail-section">
+                    <h4><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> Learning instructions</h4>
+                    <ul id="detailInstructions"></ul>
+                </div>
+            </div>
+            <div class="glass-card" id="movementCard" style="display:none; border-color:rgba(139,92,246,0.4)">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+                        Movement letter — this sign moves!
+                    </h3>
+                    <span class="badge badge-violet">J &amp; Z</span>
+                </div>
+                <p style="font-size:0.88rem">Unlike static handshapes, this letter is drawn in the air. Follow the
+                    sequence below — the arrow in the image shows the motion path.</p>
+                <div class="movement-steps" id="movementSteps"></div>
+                <svg class="movement-svg" id="movementSvg" viewBox="0 0 100 120" fill="none" aria-hidden="true">
+                    <path id="movementPathLine" d="" stroke="url(#mgrad)" stroke-width="5" stroke-linecap="round" stroke-dasharray="8 7"/>
+                    <defs><linearGradient id="mgrad" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0" stop-color="#8B5CF6"/><stop offset="1" stop-color="#06B6D4"/>
+                    </linearGradient></defs>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <div class="detail-nav">
+        <button class="btn btn-secondary" id="prevLetter">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            Previous letter</button>
+        <button class="btn btn-secondary" id="nextLetter">
+            Next letter
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/learning.js"></script>
+<script>window.SBPage = 'alphabet';</script>
+{% endblock %}

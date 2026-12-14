@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Translation History — SignBridge Pro{% endblock %}
+{% block page_id %}history{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Translation History</h1>
+        <p class="page-desc">Your translation activity, stored locally in this browser.
+            Search, filter, export or clear it — your data stays on your device.</p>
+    </div>
+    <div class="page-header-actions">
+        <button class="btn btn-secondary btn-sm" id="exportJsonBtn">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export JSON</button>
+        <button class="btn btn-secondary btn-sm" id="exportCsvBtn">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export CSV</button>
+        <button class="btn btn-outline-danger btn-sm" id="clearHistoryBtn">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            Clear all</button>
+    </div>
+</div>
+
+<div class="glass-card" style="margin-bottom:20px">
+    <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center">
+        <div class="search-box" style="flex:1; min-width:220px">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" class="input" id="historySearch" placeholder="Search translations…" aria-label="Search history">
+        </div>
+        <select class="select" id="historyFilter" style="max-width:230px" aria-label="Filter by source">
+            <option value="all">All sources</option>
+            <option value="live">Live Translator</option>
+            <option value="live-sentence">Live (sentences)</option>
+            <option value="text-to-sign">Text-to-Sign</option>
+        </select>
+    </div>
+</div>
+
+<div class="glass-card">
+    <div class="table-wrap">
+        <table class="data-table" id="historyTable">
+            <thead>
+                <tr><th>Translation</th><th>Source</th><th>Date &amp; time</th><th style="width:130px">Actions</th></tr>
+            </thead>
+            <tbody id="historyTableBody"></tbody>
+        </table>
+    </div>
+    <div id="historyEmpty" class="empty-state" style="display:none">
+        <div class="empty-icon">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+        </div>
+        <h3>No translations yet</h3>
+        <p>Translations you save from the Live Translator or Text-to-Sign Studio will appear here.</p>
+        <div style="display:flex; gap:10px">
+            <a class="btn btn-primary btn-sm" href="/translator">Open Live Translator</a>
+            <a class="btn btn-secondary btn-sm" href="/text-to-sign">Open Studio</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/history.js"></script>
+{% endblock %}

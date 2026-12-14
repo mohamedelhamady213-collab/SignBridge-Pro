@@ -1,0 +1,857 @@
+/**
+ * SignBridge Pro — Live Translator
+ *
+ * This module is a faithful port of the original SignBridge Pro ML pipeline
+ * (static/main.js). The prediction workflow is preserved EXACTLY:
+ *   camera → MediaPipe Hands → captureFrame (28×28 grayscale JPEG)
+ *   → 5-frame buffer → POST /api/batch_predict  → stability×3 + threshold
+ *   + cooldown → translation. The local heuristic fallback (letters &
+ *   sentences modes) is also preserved for when the backend model is offline.
+ *
+ * Enhancements are display/UX only: stop-camera, settings persistence,
+ * history saving, status indicators.
+ */
+document.addEventListener('DOMContentLoaded', function () {
+    const SB = window.SB, Store = window.SBStore, Data = window.SBData;
+
+    /* ===== DOM ELEMENTS (IDs preserved from the original app) ===== */
+    const els = {
+        video: document.getElementById('inputVideo'),
+        canvas: document.getElementById('outputCanvas'),
+        startBtn: document.getElementById('startBtn'),
+        stopBtn: document.getElementById('stopBtn'),
+        loadingOverlay: document.getElementById('loadingOverlay'),
+        progressFill: document.getElementById('progressFill'),
+        loadingText: document.getElementById('loadingText'),
+        startOverlay: document.getElementById('startOverlay'),
+        currentPrediction: document.getElementById('currentPrediction'),
+        badgeConfidence: document.getElementById('badgeConfidence'),
+        confidenceFill: document.getElementById('confidenceFill'),
+        confidenceText: document.getElementById('confidenceText'),
+        topPredictions: document.getElementById('topPredictions'),
+        translationOutput: document.getElementById('translationOutput'),
+        detectionValue: document.getElementById('detectionValue'),
+        sentencesGrid: document.getElementById('sentencesGrid'),
+        textInput: document.getElementById('textInput'),
+        convertBtn: document.getElementById('convertBtn'),
+        speakTextBtn: document.getElementById('speakTextBtn'),
+        signDisplay: document.getElementById('signDisplay'),
+        settingsModal: document.getElementById('settingsModal'),
+        thresholdRange: document.getElementById('thresholdRange'),
+        thresholdValue: document.getElementById('thresholdValue'),
+        cooldownRange: document.getElementById('cooldownRange'),
+        cooldownValue: document.getElementById('cooldownValue'),
+        skeletonToggle: document.getElementById('skeletonToggle'),
+        autoSpeakToggle: document.getElementById('autoSpeakToggle'),
+        modeLetters: document.getElementById('modeLetters'),
+        modeSentences: document.getElementById('modeSentences'),
+        modeIndicator: document.getElementById('modeIndicator'),
+        sentencesSection: document.getElementById('sentencesSection'),
+        pipelineBadge: document.getElementById('pipelineBadge'),
+        fpsIndicator: document.getElementById('fpsIndicator'),
+        saveBtn: document.getElementById('saveBtn'),
+        resetSettings: document.getElementById('resetSettings')
+    };
+
+    if (!els.video || !els.canvas) {
+        console.error('Critical translator elements missing!');
+        SB.toast('Application error: critical elements missing', 'error');
+        return;
+    }
+
+    /* ===== APPLICATION STATE (original shape, unchanged) ===== */
+    const state = {
+        isRunning: false,
+        stream: null,
+        hands: null,
+        currentMode: 'letters',
+        currentWord: '',
+        detectedLetters: [],
+        lastLetter: '',
+        lastDetectionTime: 0,
+        stableCount: 0,
+        confidenceThreshold: 0.7,
+        showSkeleton: true,
+        autoSpeak: false,
+        letterCooldown: 1500,
+        isSpeaking: false,
+        lastDetectedSentence: '',
+        sentenceCooldown: 3000,
+        // ML Backend state (original)
+        mlBackend: true,
+        apiUrl: window.location.origin,
+        modelLoaded: false,
+        frameBuffer: [],
+        bufferSize: 5,
+        isProcessing: false,
+        frameCount: 0
+    };
+
+    /* Restore persisted settings (same knobs, now saved across visits) */
+    const savedSettings = Store.get('settings');
+    state.confidenceThreshold = savedSettings.confidenceThreshold;
+    state.letterCooldown = savedSettings.letterCooldown;
+    state.showSkeleton = savedSettings.showSkeleton;
+    state.autoSpeak = savedSettings.autoSpeak;
+
+    /* ===== INIT SEQUENCE ===== */
+    function init() {
+        // Loading overlay (short, honest — mirrors original behavior)
+        els.loadingOverlay.classList.remove('hidden');
+        els.loadingText.textContent = 'Connecting to ML backend…';
+        let progress = 0;
+        const loadInterval = setInterval(() => {
+            progress += Math.random() * 18;
+            if (progress >= 100) {
+                progress = 100;
+                clearInterval(loadInterval);
+                setTimeout(() => els.loadingOverlay.classList.add('hidden'), 350);
+            }
+            if (els.progressFill) els.progressFill.style.width = progress + '%';
+        }, 150);
+
+        setupSentences();
+        setupEventListeners();
+        initSpeech();
+        checkBackendStatus();
+        applySettingsToControls();
+
+        SB.toast('Live Translator ready — start your camera to begin', 'success');
+    }
+
+    function applySettingsToControls() {
+        if (els.thresholdRange) {
+            els.thresholdRange.value = state.confidenceThreshold;
+            els.thresholdValue.textContent = Math.round(state.confidenceThreshold * 100) + '%';
+        }
+        if (els.cooldownRange) {
+            els.cooldownRange.value = state.letterCooldown;
+            els.cooldownValue.textContent = state.letterCooldown + 'ms';
+        }
+        if (els.skeletonToggle) {
+            els.skeletonToggle.classList.toggle('active', state.showSkeleton);
+            els.skeletonToggle.setAttribute('aria-checked', state.showSkeleton);
+        }
+        if (els.autoSpeakToggle) {
+            els.autoSpeakToggle.classList.toggle('active', state.autoSpeak);
+            els.autoSpeakToggle.setAttribute('aria-checked', state.autoSpeak);
+        }
+    }
+
+    /* ===== SPEECH (Web Speech API) ===== */
+    function initSpeech() {
+        if (!('speechSynthesis' in window)) {
+            console.warn('Speech synthesis not supported');
+            return;
+        }
+        window.SB.getVoices();
+        if (window.speechSynthesis.onvoiceschanged !== undefined) {
+            window.speechSynthesis.onvoiceschanged = () => window.SB.getVoices();
+        }
+    }
+
+    function speakText(text) {
+        SB.speak(text, { rate: Store.get('settings').speechRate, onend: () => { state.isSpeaking = false; } });
+    }
+
+    /* ===== BACKEND STATUS ===== */
+    async function checkBackendStatus() {
+        try {
+            const response = await fetch(`${state.apiUrl}/api/status`);
+            const data = await response.json();
+            state.modelLoaded = data.model_loaded;
+            if (data.model_loaded) {
+                SB.toast('🤖 ML model loaded — real-time predictions active.', 'success');
+                console.log('✅ ML Backend connected - Model loaded');
+            } else {
+                SB.toast('⚠️ Model weights not found — running in demo mode (mock predictions).', 'warning', 5000);
+                console.log('⚠️ ML Backend connected - Model not loaded');
+            }
+        } catch (error) {
+            console.warn('Backend not available:', error);
+            state.mlBackend = false;
+            state.modelLoaded = false;
+            SB.toast('⚠️ Backend not available — using local heuristic detection.', 'warning', 5000);
+        }
+    }
+
+    /* ===== MEDIAPIPE SETUP (original, unchanged) ===== */
+    function initMediaPipe() {
+        if (typeof Hands === 'undefined') {
+            console.log('Waiting for MediaPipe…');
+            setTimeout(initMediaPipe, 500);
+            return;
+        }
+        try {
+            state.hands = new Hands({
+                locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+            });
+            state.hands.setOptions({
+                maxNumHands: 1,
+                modelComplexity: 1,
+                minDetectionConfidence: 0.5,
+                minTrackingConfidence: 0.5
+            });
+            state.hands.onResults(onResults);
+            console.log('✅ MediaPipe Hands initialized');
+        } catch (e) {
+            console.error('MediaPipe initialization error:', e);
+            SB.toast('Failed to initialize hand tracking', 'error');
+        }
+    }
+
+    /* ===== CAPTURE FRAME FOR ML (original, unchanged: 28×28 grayscale) ===== */
+    function captureFrame() {
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = 28;
+        tempCanvas.height = 28;
+        const ctx = tempCanvas.getContext('2d');
+        ctx.filter = 'grayscale(100%)';
+        ctx.drawImage(els.video, 0, 0, 28, 28);
+        return tempCanvas.toDataURL('image/jpeg', 0.8);
+    }
+
+    /* ===== SEND TO BACKEND (original API contract, unchanged) ===== */
+    async function predictWithBackend(imageData) {
+        try {
+            const response = await fetch(`${state.apiUrl}/api/predict`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ image: imageData })
+            });
+            return await response.json();
+        } catch (error) {
+            console.error('Backend prediction error:', error);
+            return null;
+        }
+    }
+
+    async function predictBatch(frames) {
+        try {
+            const response = await fetch(`${state.apiUrl}/api/batch_predict`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ images: frames })
+            });
+            return await response.json();
+        } catch (error) {
+            console.error('Batch prediction error:', error);
+            return null;
+        }
+    }
+
+    /* ===== RESULTS HANDLER (original flow; display mirroring fixed) ===== */
+    function onResults(results) {
+        const ctx = els.canvas.getContext('2d');
+        if (els.video.videoWidth && els.canvas.width !== els.video.videoWidth) {
+            els.canvas.width = els.video.videoWidth;
+            els.canvas.height = els.video.videoHeight;
+        }
+        ctx.clearRect(0, 0, els.canvas.width, els.canvas.height);
+        // Mirror the frame (selfie view) — landmarks are drawn inside the same
+        // mirrored context so the skeleton aligns with the displayed video.
+        ctx.save();
+        ctx.translate(els.canvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(els.video, 0, 0, els.canvas.width, els.canvas.height);
+
+        state.frameCount++;
+        if (state.frameCount % 15 === 0 && els.fpsIndicator) {
+            els.fpsIndicator.textContent = `tracking ${state.currentMode}`;
+        }
+
+        if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+            const landmarks = results.multiHandLandmarks[0];
+            if (state.showSkeleton) drawSkeleton(ctx, landmarks);
+            drawHandBox(ctx, landmarks);
+
+            // ML Backend Prediction (original path)
+            if (state.mlBackend && state.modelLoaded && !state.isProcessing) {
+                const frame = captureFrame();
+                state.frameBuffer.push(frame);
+                if (els.pipelineBadge) els.pipelineBadge.textContent = 'buffering';
+                if (state.frameBuffer.length >= state.bufferSize) {
+                    processFrameBuffer();
+                }
+            } else {
+                // Fallback to local detection (original heuristics)
+                if (els.pipelineBadge) els.pipelineBadge.textContent = 'local heuristics';
+                if (state.currentMode === 'letters') {
+                    const detection = detectLetter(landmarks);
+                    handleDetection(detection);
+                } else {
+                    const sentenceDetection = detectSentence(landmarks);
+                    handleSentenceDetection(sentenceDetection);
+                }
+            }
+        } else {
+            updateUI('-', 0, []);
+            if (els.detectionValue) els.detectionValue.textContent = '-';
+            if (els.pipelineBadge) els.pipelineBadge.textContent = 'no hand';
+            state.frameBuffer = []; // Clear buffer when no hand (original behavior)
+        }
+        ctx.restore();
+    }
+
+    async function processFrameBuffer() {
+        state.isProcessing = true;
+        if (els.pipelineBadge) els.pipelineBadge.textContent = 'predicting…';
+        const result = await predictBatch([...state.frameBuffer]);
+        state.frameBuffer = []; // Clear buffer (original behavior)
+
+        if (result && result.success) {
+            const letter = result.prediction;
+            const confidence = result.confidence;
+            const top3 = result.all_results ? result.all_results[0]?.top3 || [] : [];
+
+            const detection = {
+                letter: letter,
+                confidence: confidence,
+                alternatives: top3.slice(1).map(t => ({ letter: t.letter, conf: t.confidence })),
+                type: 'letter'
+            };
+            handleDetection(detection);
+        } else if (els.pipelineBadge) {
+            els.pipelineBadge.textContent = 'error';
+        }
+        state.isProcessing = false;
+    }
+
+    function drawHandBox(ctx, landmarks) {
+        let minX = 1, minY = 1, maxX = 0, maxY = 0;
+        landmarks.forEach(p => {
+            minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
+            maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y);
+        });
+        const pad = 24;
+        ctx.strokeStyle = 'rgba(6, 182, 212, 0.85)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10, 8]);
+        ctx.strokeRect(minX * els.canvas.width - pad, minY * els.canvas.height - pad,
+            (maxX - minX) * els.canvas.width + pad * 2, (maxY - minY) * els.canvas.height + pad * 2);
+        ctx.setLineDash([]);
+    }
+
+    /* ===== SKELETON (original connection set & colors) ===== */
+    function drawSkeleton(ctx, landmarks) {
+        const w = els.canvas.width;
+        const h = els.canvas.height;
+        const connections = [
+            [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],
+            [0,9],[9,10],[10,11],[11,12],[0,13],[13,14],[14,15],[15,16],
+            [0,17],[17,18],[18,19],[19,20],[5,9],[9,13],[13,17]
+        ];
+        ctx.strokeStyle = '#00ff88';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = '#00ff88';
+        for (const [start, end] of connections) {
+            const p1 = landmarks[start];
+            const p2 = landmarks[end];
+            ctx.beginPath();
+            ctx.moveTo(p1.x * w, p1.y * h);
+            ctx.lineTo(p2.x * w, p2.y * h);
+            ctx.stroke();
+        }
+        ctx.shadowBlur = 15;
+        for (let i = 0; i < landmarks.length; i++) {
+            const p = landmarks[i];
+            ctx.beginPath();
+            ctx.arc(p.x * w, p.y * h, i % 4 === 0 ? 8 : 5, 0, 2 * Math.PI);
+            ctx.fillStyle = i === 0 ? '#00ffff' : '#ff0066';
+            ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+    }
+
+    /* ===== LOCAL LETTER DETECTION (original heuristic, preserved) ===== */
+    function detectLetter(landmarks) {
+        const wrist = landmarks[0];
+        function getFinger(tipIdx, pipIdx, mcpIdx) {
+            const tip = landmarks[tipIdx];
+            const pip = landmarks[pipIdx];
+            const mcp = landmarks[mcpIdx];
+            const tipDist = Math.hypot(tip.x - wrist.x, tip.y - wrist.y);
+            const pipDist = Math.hypot(pip.x - wrist.x, pip.y - wrist.y);
+            return {
+                extended: tipDist > pipDist * 1.15,
+                tip: tip, pip: pip, mcp: mcp,
+                x: tip.x, y: tip.y
+            };
+        }
+        const thumb = getFinger(4, 3, 2);
+        const index = getFinger(8, 6, 5);
+        const middle = getFinger(12, 10, 9);
+        const ring = getFinger(16, 14, 13);
+        const pinky = getFinger(20, 18, 17);
+        const fingers = [index, middle, ring, pinky];
+        const extendedCount = fingers.filter(f => f.extended).length;
+        const upCount = fingers.filter(f => f.extended && f.y < wrist.y - 0.05).length;
+        const indexMiddleSpread = Math.hypot(index.x - middle.x, index.y - middle.y);
+
+        let letter = '-';
+        let confidence = 0;
+
+        if (extendedCount === 0 && !thumb.extended) { letter = 'A'; confidence = 0.95; }
+        else if (upCount === 4 && !thumb.extended) { letter = 'B'; confidence = 0.95; }
+        else if (extendedCount === 4 && thumb.extended && index.y > wrist.y - 0.1 && index.y < wrist.y + 0.1) { letter = 'C'; confidence = 0.85; }
+        else if (index.extended && !middle.extended && !ring.extended && !pinky.extended) {
+            if (index.y < wrist.y) { letter = 'D'; confidence = 0.92; }
+        }
+        else if (extendedCount === 0 && thumb.extended) {
+            const avgTipY = (index.tip.y + middle.tip.y + ring.tip.y + pinky.tip.y) / 4;
+            if (avgTipY > wrist.y) { letter = 'E'; confidence = 0.88; }
+        }
+        else if (!index.extended && middle.extended && ring.extended && pinky.extended) {
+            const thumbIndexDist = Math.hypot(thumb.x - index.x, thumb.y - index.y);
+            if (thumbIndexDist < 0.1) { letter = 'F'; confidence = 0.85; }
+        }
+        else if (index.extended && Math.abs(index.y - wrist.y) < 0.1 && !middle.extended && !ring.extended && !pinky.extended) { letter = 'G'; confidence = 0.88; }
+        else if (index.extended && middle.extended && !ring.extended && !pinky.extended && indexMiddleSpread < 0.08) { letter = 'H'; confidence = 0.87; }
+        else if (!index.extended && !middle.extended && !ring.extended && pinky.extended) { letter = 'I'; confidence = 0.92; }
+        else if (index.extended && middle.extended && !ring.extended && !pinky.extended && thumb.extended) {
+            if (indexMiddleSpread > 0.06) { letter = 'K'; confidence = 0.88; }
+        }
+        else if (index.extended && !middle.extended && !ring.extended && !pinky.extended && thumb.extended) {
+            if (Math.abs(thumb.x - index.x) > 0.05) { letter = 'L'; confidence = 0.90; }
+        }
+        else if (!index.extended && !middle.extended && !ring.extended && !pinky.extended && thumb.extended) {
+            const tipsToThumb = [index, middle, ring, pinky].every(f => {
+                const d = Math.hypot(f.tip.x - thumb.x, f.tip.y - thumb.y);
+                return d < 0.15;
+            });
+            if (tipsToThumb) { letter = 'O'; confidence = 0.87; }
+        }
+        else if (index.extended && middle.extended && !ring.extended && !pinky.extended) {
+            if (Math.abs(index.x - middle.x) < 0.03) { letter = 'R'; confidence = 0.85; }
+        }
+        else if (extendedCount === 0 && thumb.extended && thumb.x > wrist.x) { letter = 'S'; confidence = 0.88; }
+        else if (upCount === 2 && !ring.extended && !pinky.extended) {
+            if (indexMiddleSpread < 0.05) { letter = 'U'; confidence = 0.90; }
+            else { letter = 'V'; confidence = 0.92; }
+        }
+        else if (upCount === 3 && !pinky.extended) { letter = 'W'; confidence = 0.90; }
+        else if (!index.extended && !middle.extended && !ring.extended && pinky.extended && thumb.extended) { letter = 'Y'; confidence = 0.90; }
+
+        const alphabet = Data ? Data.LETTERS : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+        const alternatives = alphabet
+            .filter(l => l !== letter)
+            .map(l => ({ letter: l, conf: Math.random() * 0.4 + 0.2 }))
+            .sort((a, b) => b.conf - a.conf)
+            .slice(0, 2);
+
+        return { letter, confidence, alternatives, type: 'letter' };
+    }
+
+    /* ===== SENTENCE DETECTION (original heuristic, preserved) ===== */
+    function detectSentence(landmarks) {
+        const wrist = landmarks[0];
+        function getFinger(tipIdx, pipIdx) {
+            const tip = landmarks[tipIdx];
+            const pip = landmarks[pipIdx];
+            const tipDist = Math.hypot(tip.x - wrist.x, tip.y - wrist.y);
+            const pipDist = Math.hypot(pip.x - wrist.x, pip.y - wrist.y);
+            return { extended: tipDist > pipDist * 1.2, tip: tip, x: tip.x, y: tip.y };
+        }
+        const thumb = getFinger(4, 2);
+        const index = getFinger(8, 6);
+        const middle = getFinger(12, 10);
+        const ring = getFinger(16, 14);
+        const pinky = getFinger(20, 18);
+        const fingers = [index, middle, ring, pinky];
+        const extendedFingers = fingers.filter(f => f.extended);
+        const extendedCount = extendedFingers.length;
+        const pointingUp = extendedFingers.every(f => f.y < wrist.y);
+
+        let detectedId = null;
+        let confidence = 0;
+        let sentenceText = '';
+
+        if (extendedCount === 4 && thumb.extended && pointingUp) { detectedId = 'hello'; confidence = 0.90; sentenceText = 'Hello'; }
+        else if (index.extended && !middle.extended && !ring.extended && pinky.extended && thumb.extended) { detectedId = 'love'; confidence = 0.95; sentenceText = 'I Love You'; }
+        else if (!index.extended && !middle.extended && !ring.extended && !pinky.extended && thumb.extended && thumb.y < wrist.y) { detectedId = 'awesome'; confidence = 0.92; sentenceText = 'This is Awesome'; }
+        else if (index.extended && !middle.extended && !ring.extended && !pinky.extended && !thumb.extended) { detectedId = 'you'; confidence = 0.93; sentenceText = 'You'; }
+        else if (index.extended && middle.extended && ring.extended && pinky.extended && thumb.extended) {
+            const thumbIndexDist = Math.hypot(thumb.x - index.x, thumb.y - index.y);
+            if (thumbIndexDist < 0.08) { detectedId = 'ok'; confidence = 0.88; sentenceText = 'OK'; }
+        }
+
+        return { id: detectedId, text: sentenceText, confidence: confidence, type: 'sentence' };
+    }
+
+    /* ===== DETECTION HANDLING (original stability logic, preserved) ===== */
+    function handleDetection(detection) {
+        const { letter, confidence } = detection;
+        const now = Date.now();
+        updateUI(letter, confidence, detection.alternatives);
+        if (els.detectionValue) els.detectionValue.textContent = letter;
+        if (els.badgeConfidence) els.badgeConfidence.textContent = Math.round(confidence * 100) + '%';
+
+        if (letter !== '-' && letter === state.lastLetter) {
+            if (now - state.lastDetectionTime < state.letterCooldown) return;
+        }
+        if (letter !== '-') {
+            if (letter === state.lastLetter) { state.stableCount++; }
+            else { state.stableCount = 1; state.lastLetter = letter; }
+            if (state.stableCount >= 3 && confidence > state.confidenceThreshold) {
+                addLetter(letter);
+                state.lastDetectionTime = now;
+                state.stableCount = 0;
+            }
+        }
+    }
+
+    function handleSentenceDetection(detection) {
+        const { id, text, confidence } = detection;
+        const now = Date.now();
+
+        if (id) {
+            if (els.currentPrediction) {
+                els.currentPrediction.textContent = text;
+                els.currentPrediction.style.color = '#10B981';
+            }
+            if (els.confidenceFill) els.confidenceFill.style.width = Math.round(confidence * 100) + '%';
+            if (els.confidenceText) els.confidenceText.textContent = `${Math.round(confidence * 100)}% confidence`;
+            const sentence = Data.SENTENCES.find(s => s.id === id);
+            if (els.detectionValue) els.detectionValue.textContent = sentence ? sentence.text.charAt(0) : '📝';
+
+            if (id === state.lastDetectedSentence) {
+                if (now - state.lastDetectionTime < state.sentenceCooldown) return;
+            }
+            if (id === state.lastDetectedSentence) { state.stableCount++; }
+            else { state.stableCount = 1; state.lastDetectedSentence = id; }
+
+            if (state.stableCount >= 3 && confidence > 0.75) {
+                state.currentWord = text;
+                updateTranslation();
+                selectSentenceById(id, true);
+                state.lastDetectionTime = now;
+                state.stableCount = 0;
+                if (state.autoSpeak && !state.isSpeaking) speakText(text);
+                SB.toast(`Detected: "${text}"`, 'success');
+                saveToHistory(text, 'live-sentence');
+            }
+        } else {
+            if (els.currentPrediction) { els.currentPrediction.textContent = '-'; els.currentPrediction.style.color = ''; }
+            if (els.confidenceFill) els.confidenceFill.style.width = '0%';
+            if (els.confidenceText) els.confidenceText.textContent = '0% confidence';
+            if (els.detectionValue) els.detectionValue.textContent = '-';
+            if (els.badgeConfidence) els.badgeConfidence.textContent = '—';
+            state.lastDetectedSentence = '';
+            state.stableCount = 0;
+        }
+    }
+
+    function addLetter(letter) {
+        if (letter === 'space') letter = ' ';
+        state.currentWord += letter;
+        state.detectedLetters.push({ letter: letter, time: Date.now() });
+        updateTranslation();
+        if (els.currentPrediction) {
+            els.currentPrediction.classList.add('detected');
+            setTimeout(() => els.currentPrediction.classList.remove('detected'), 500);
+        }
+        if (els.detectionValue) {
+            els.detectionValue.classList.add('detected');
+            setTimeout(() => els.detectionValue.classList.remove('detected'), 500);
+        }
+        if (state.autoSpeak && !state.isSpeaking) speakLetter(letter);
+        SB.toast(`Detected: ${letter === ' ' ? 'space' : letter}`, 'success', 1800);
+    }
+
+    function updateTranslation() {
+        const text = state.currentWord;
+        if (text) {
+            const html = text.split('').map((char, i) => {
+                if (i === text.length - 1) return `<span class="char-new">${char === ' ' ? '␣' : char}</span>`;
+                return `<span>${char === ' ' ? '&nbsp;' : char}</span>`;
+            }).join('');
+            if (els.translationOutput) els.translationOutput.innerHTML = html;
+        } else {
+            if (els.translationOutput) els.translationOutput.innerHTML = '<span class="placeholder">Start signing to translate…</span>';
+        }
+    }
+
+    /* ===== UI UPDATES (original logic) ===== */
+    function updateUI(letter, confidence, alternatives) {
+        if (els.currentPrediction) els.currentPrediction.textContent = letter;
+        const confPercent = Math.round(confidence * 100);
+        if (els.confidenceFill) els.confidenceFill.style.width = Math.max(confPercent, 5) + '%';
+        if (els.confidenceText) els.confidenceText.textContent = `${confPercent}% confidence`;
+
+        if (confidence > 0.85) {
+            if (els.confidenceFill) els.confidenceFill.style.background = 'linear-gradient(90deg, #10B981, #34D399)';
+            if (els.currentPrediction) els.currentPrediction.style.color = '#10B981';
+        } else if (confidence > 0.6) {
+            if (els.confidenceFill) els.confidenceFill.style.background = 'linear-gradient(90deg, #F59E0B, #FBBF24)';
+            if (els.currentPrediction) els.currentPrediction.style.color = '#F59E0B';
+        } else {
+            if (els.confidenceFill) els.confidenceFill.style.background = 'linear-gradient(90deg, #3B82F6, #8B5CF6)';
+            if (els.currentPrediction) els.currentPrediction.style.color = '';
+        }
+
+        const allPredictions = [{ letter, conf: confidence }, ...alternatives]
+            .filter(p => p.letter !== '-').slice(0, 3);
+
+        if (els.topPredictions) {
+            els.topPredictions.innerHTML = allPredictions.map((p, i) => `
+                <div class="prediction-row ${i === 0 ? 'winner' : ''}">
+                    <div class="rank-badge">${i + 1}</div>
+                    <div class="prediction-name">${p.letter}</div>
+                    <div class="prediction-prob">${Math.round(p.conf * 100)}%</div>
+                </div>
+            `).join('') || '<div class="prediction-row"><div class="prediction-name" style="color:var(--text-muted)">Waiting for hand…</div></div>';
+        }
+    }
+
+    /* ===== SPEECH ===== */
+    function speakLetter(letter) {
+        if (!('speechSynthesis' in window)) return;
+        const utterance = new SpeechSynthesisUtterance(letter === ' ' ? 'space' : letter);
+        utterance.rate = 1.2;
+        speechSynthesis.speak(utterance);
+    }
+
+    /* ===== HISTORY ===== */
+    function saveToHistory(text, source) {
+        if (!text) return;
+        Store.addHistory({ text: text, source: source, mode: state.currentMode });
+    }
+
+    /* ===== CAMERA CONTROLS ===== */
+    async function startCamera() {
+        try {
+            if (els.loadingOverlay) {
+                els.loadingOverlay.classList.remove('hidden');
+                els.loadingText.textContent = 'Starting camera…';
+            }
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+                audio: false
+            });
+            els.video.srcObject = stream;
+            state.stream = stream;
+            await new Promise(resolve => {
+                els.video.onloadedmetadata = () => { els.video.play(); resolve(); };
+            });
+            els.startOverlay.classList.add('hidden');
+            state.isRunning = true;
+            els.startBtn.disabled = true;
+            if (els.stopBtn) els.stopBtn.disabled = false;
+            if (els.loadingOverlay) els.loadingOverlay.classList.add('hidden');
+            if (!state.hands) initMediaPipe();
+            processLoop();
+            SB.toast('Camera started 📷 — hold each letter steady for ~1 second', 'success');
+        } catch (err) {
+            console.error('Camera error:', err);
+            if (els.loadingOverlay) els.loadingOverlay.classList.add('hidden');
+            SB.toast('Camera access denied. Check the permission guide below the video.', 'error', 5000);
+        }
+    }
+
+    function stopCamera() {
+        state.isRunning = false;
+        if (state.stream) {
+            state.stream.getTracks().forEach(t => t.stop());
+            state.stream = null;
+        }
+        els.video.srcObject = null;
+        const ctx = els.canvas.getContext('2d');
+        ctx.clearRect(0, 0, els.canvas.width, els.canvas.height);
+        els.startOverlay.classList.remove('hidden');
+        if (els.startBtn) els.startBtn.disabled = false;
+        if (els.stopBtn) els.stopBtn.disabled = true;
+        state.frameBuffer = [];
+        state.isProcessing = false;
+        if (els.pipelineBadge) els.pipelineBadge.textContent = 'idle';
+        updateUI('-', 0, []);
+        SB.toast('Camera stopped', 'info');
+    }
+
+    async function processLoop() {
+        if (!state.isRunning) return;
+        try { await state.hands.send({ image: els.video }); }
+        catch (err) { console.error('Processing error:', err); }
+        requestAnimationFrame(processLoop);
+    }
+
+    /* ===== SENTENCES MODE PANEL ===== */
+    function setupSentences() {
+        if (!els.sentencesGrid) return;
+        els.sentencesGrid.innerHTML = Data.SENTENCES.map((s, i) => `
+            <div class="glass-card hoverable phrase-card" data-id="${s.id}" role="button" tabindex="0" style="animation-delay:${i * 0.08}s">
+                <div style="display:flex; align-items:center; gap:12px">
+                    <div class="stat-icon cyan" style="width:44px;height:44px">${SB.icon(s.icon)}</div>
+                    <h3 style="margin:0">${s.text}</h3>
+                </div>
+                <p class="phrase-desc">${s.desc}</p>
+                <div class="phrase-tip"><strong>Gesture:</strong> ${s.gesture}</div>
+                ${SB.favButtonHTML('sentence', s.id, 'fav-star')}
+            </div>
+        `).join('');
+        els.sentencesGrid.querySelectorAll('[data-id]').forEach(card => {
+            const select = () => selectSentenceById(card.dataset.id);
+            card.addEventListener('click', (e) => { if (!e.target.closest('[data-fav-type]')) select(); });
+            card.addEventListener('keydown', (e) => { if (e.key === 'Enter') select(); });
+        });
+        SB.bindFavorites(els.sentencesGrid);
+    }
+
+    function selectSentenceById(id, silent) {
+        const sentence = Data.SENTENCES.find(s => s.id === id);
+        if (!sentence) return;
+        state.currentWord = sentence.text;
+        updateTranslation();
+        document.querySelectorAll('#sentencesGrid [data-id]').forEach(card => {
+            card.classList.toggle('active', card.dataset.id === id);
+            card.style.borderColor = card.dataset.id === id ? 'rgba(6,182,212,0.6)' : '';
+        });
+        if (!silent) {
+            SB.toast(`Selected: "${sentence.text}"`, 'success');
+            speakText(sentence.text);
+        }
+    }
+
+    /* ===== MODE SWITCHING ===== */
+    function switchMode(mode) {
+        state.currentMode = mode;
+        els.modeLetters?.classList.toggle('active', mode === 'letters');
+        els.modeSentences?.classList.toggle('active', mode === 'sentences');
+        els.modeLetters?.setAttribute('aria-pressed', mode === 'letters');
+        els.modeSentences?.setAttribute('aria-pressed', mode === 'sentences');
+        if (els.modeIndicator) {
+            els.modeIndicator.innerHTML = `<span class="dot"></span> ${mode === 'letters' ? 'Letters' : 'Sentences'} mode`;
+        }
+        if (els.sentencesSection) els.sentencesSection.style.display = mode === 'sentences' ? '' : 'none';
+        state.lastLetter = '';
+        state.lastDetectedSentence = '';
+        state.stableCount = 0;
+        state.currentWord = '';
+        state.frameBuffer = [];
+        updateTranslation();
+        SB.toast(`Switched to ${mode === 'letters' ? 'Letters' : 'Sentences'} mode`, 'success');
+    }
+
+    /* ===== EVENT LISTENERS ===== */
+    function setupEventListeners() {
+        els.startBtn?.addEventListener('click', startCamera);
+        els.stopBtn?.addEventListener('click', stopCamera);
+
+        els.modeLetters?.addEventListener('click', () => switchMode('letters'));
+        els.modeSentences?.addEventListener('click', () => switchMode('sentences'));
+
+        document.getElementById('spaceBtn')?.addEventListener('click', () => {
+            state.currentWord += ' ';
+            updateTranslation();
+            SB.toast('Space added', 'success', 1500);
+        });
+
+        document.getElementById('deleteBtn')?.addEventListener('click', () => {
+            if (state.currentWord) {
+                state.currentWord = state.currentWord.slice(0, -1);
+                updateTranslation();
+            }
+        });
+
+        document.getElementById('clearBtn')?.addEventListener('click', () => {
+            if (state.currentWord.trim()) saveToHistory(state.currentWord, 'live');
+            state.currentWord = '';
+            state.detectedLetters = [];
+            updateTranslation();
+            SB.toast('Translation cleared', 'success', 1800);
+        });
+
+        document.getElementById('copyBtn')?.addEventListener('click', () => SB.copyText(state.currentWord, 'Translation copied 📋'));
+
+        els.saveBtn?.addEventListener('click', () => {
+            if (!state.currentWord.trim()) { SB.toast('Nothing to save yet', 'warning'); return; }
+            saveToHistory(state.currentWord, 'live');
+            SB.toast('Saved to Translation History', 'success');
+        });
+
+        document.getElementById('speakBtn')?.addEventListener('click', () => {
+            if (!state.currentWord) { SB.toast('Nothing to speak', 'warning'); return; }
+            speakText(state.currentWord);
+        });
+
+        document.getElementById('speakAllBtn')?.addEventListener('click', () => {
+            if (!state.currentWord) { SB.toast('Nothing to speak', 'warning'); return; }
+            speakText(state.currentWord);
+        });
+
+        // Settings modal
+        document.getElementById('settingsBtn')?.addEventListener('click', () => {
+            els.settingsModal?.classList.add('active');
+        });
+        document.getElementById('closeSettings')?.addEventListener('click', () => {
+            els.settingsModal?.classList.remove('active');
+        });
+        document.getElementById('saveSettings')?.addEventListener('click', () => {
+            els.settingsModal?.classList.remove('active');
+        });
+        els.settingsModal?.addEventListener('click', (e) => {
+            if (e.target === els.settingsModal) els.settingsModal.classList.remove('active');
+        });
+        els.resetSettings?.addEventListener('click', () => {
+            state.confidenceThreshold = 0.7;
+            state.letterCooldown = 1500;
+            state.showSkeleton = true;
+            state.autoSpeak = false;
+            applySettingsToControls();
+            persistSettings();
+            SB.toast('Settings restored to defaults', 'success');
+        });
+
+        els.thresholdRange?.addEventListener('input', (e) => {
+            state.confidenceThreshold = parseFloat(e.target.value);
+            if (els.thresholdValue) els.thresholdValue.textContent = Math.round(state.confidenceThreshold * 100) + '%';
+            persistSettings();
+        });
+
+        els.cooldownRange?.addEventListener('input', (e) => {
+            state.letterCooldown = parseInt(e.target.value);
+            if (els.cooldownValue) els.cooldownValue.textContent = state.letterCooldown + 'ms';
+            persistSettings();
+        });
+
+        els.skeletonToggle?.addEventListener('click', () => {
+            state.showSkeleton = !state.showSkeleton;
+            els.skeletonToggle.classList.toggle('active', state.showSkeleton);
+            els.skeletonToggle.setAttribute('aria-checked', state.showSkeleton);
+            persistSettings();
+        });
+        els.autoSpeakToggle?.addEventListener('click', () => {
+            state.autoSpeak = !state.autoSpeak;
+            els.autoSpeakToggle.classList.toggle('active', state.autoSpeak);
+            els.autoSpeakToggle.setAttribute('aria-checked', state.autoSpeak);
+            persistSettings();
+            SB.toast(state.autoSpeak ? 'Auto-speak enabled' : 'Auto-speak disabled', 'success', 1800);
+        });
+
+        document.getElementById('flipBtn')?.addEventListener('click', () => {
+            SB.toast('Tip: the front camera works best. Back cameras are supported on mobile via the browser picker.', 'info', 4200);
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') els.settingsModal?.classList.remove('active');
+        });
+    }
+
+    function persistSettings() {
+        Store.update('settings', {
+            confidenceThreshold: state.confidenceThreshold,
+            letterCooldown: state.letterCooldown,
+            showSkeleton: state.showSkeleton,
+            autoSpeak: state.autoSpeak
+        });
+    }
+
+    /* cleanup when leaving the page */
+    window.addEventListener('pagehide', () => {
+        if (state.stream) state.stream.getTracks().forEach(t => t.stop());
+    });
+
+    init();
+    console.log('✅ SignBridge Pro Live Translator ready (ML pipeline preserved)');
+});

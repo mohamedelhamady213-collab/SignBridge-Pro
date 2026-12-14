@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Getting Started — SignBridge Pro{% endblock %}
+{% block page_id %}onboarding{% endblock %}
+{% block content %}
+<div class="onboarding-shell">
+    <div class="onboarding-card">
+        <div class="onboarding-icon" id="obIcon"></div>
+        <span class="badge badge-cyan" id="obStepBadge">Step 1 of 5</span>
+        <h1 id="obTitle" style="margin:14px 0 10px; font-size:clamp(1.4rem, 4vw, 1.9rem)">Welcome to SignBridge Pro</h1>
+        <p id="obBody" style="max-width:460px; margin:0 auto"></p>
+
+        <div class="onboarding-dots" id="obDots"></div>
+
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap">
+            <button class="btn btn-ghost" id="obSkip">Skip tour</button>
+            <button class="btn btn-primary" id="obNext">Continue</button>
+        </div>
+    </div>
+    <p style="color:var(--text-muted); font-size:0.8rem; margin-top:16px">You can restart this tour anytime from
+        Help → Getting started, or by opening <a href="/onboarding">/onboarding</a>.</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/pages.js"></script>
+<script>window.SBPage = 'onboarding';</script>
+{% endblock %}

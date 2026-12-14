@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SignBridge Pro — AI-powered sign language translation and learning platform">
+    <title>{% block title %}SignBridge Pro{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/design-system.css">
+    <link rel="stylesheet" href="/static/css/app.css">
+    {% block head %}{% endblock %}
+</head>
+<body data-page="{{ page_id }}">
+<a class="skip-link" href="#mainContent">Skip to main content</a>
+
+<!-- ===== Full-screen background video ===== -->
+<div class="bg-video-wrap" aria-hidden="true">
+    <video autoplay muted loop playsinline preload="auto">
+        <source src="/static/assets/video/background.mp4" type="video/mp4">
+    </video>
+    <div class="bg-video-fallback"></div>
+</div>
+<div class="bg-video-overlay" aria-hidden="true"></div>
+<div class="orb orb-1" aria-hidden="true"></div>
+<div class="orb orb-2" aria-hidden="true"></div>
+
+<div class="app-shell">
+    <!-- ===== Sidebar ===== -->
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+        <div class="sidebar-header">
+            <a href="/" class="logo" aria-label="SignBridge Pro home">
+                <svg class="logo-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                    <path d="M24 4 L30 18 L46 18 L34 28 L38 44 L24 34 L10 44 L14 28 L2 18 L18 18 Z" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="24" cy="24" r="4" fill="currentColor"/>
+                    <path d="M24 8 L24 12 M24 36 L24 40 M8 24 L12 24 M36 24 L40 24" stroke-linecap="round"/>
+                </svg>
+                <span>SignBridge Pro</span>
+            </a>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section-label">Overview</div>
+            <a class="nav-item {% if page_id == 'dashboard' %}active{% endif %}" href="/dashboard" data-icon="dashboard"><span>Dashboard</span></a>
+
+            <div class="nav-section-label">Translation</div>
+            <a class="nav-item {% if page_id == 'translator' %}active{% endif %}" href="/translator" data-icon="camera"><span>Live Translator</span></a>
+            <a class="nav-item {% if page_id == 'text-to-sign' %}active{% endif %}" href="/text-to-sign" data-icon="text"><span>Text-to-Sign Studio</span></a>
+            <a class="nav-item {% if page_id == 'history' %}active{% endif %}" href="/history" data-icon="history"><span>Translation History</span></a>
+
+            <div class="nav-section-label">Learning</div>
+            <a class="nav-item {% if page_id == 'learning' %}active{% endif %}" href="/learning" data-icon="graduation"><span>Learning Center</span></a>
+            <a class="nav-item {% if page_id == 'alphabet' %}active{% endif %}" href="/alphabet" data-icon="grid"><span>Alphabet Explorer</span></a>
+            <a class="nav-item {% if page_id == 'phrases' %}active{% endif %}" href="/phrases" data-icon="message"><span>Common Phrases</span></a>
+
+            <div class="nav-section-label">Personal</div>
+            <a class="nav-item {% if page_id == 'favorites' %}active{% endif %}" href="/favorites" data-icon="star"><span>Favorites</span></a>
+            <a class="nav-item {% if page_id == 'profile' %}active{% endif %}" href="/profile" data-icon="user"><span>Profile</span></a>
+            <a class="nav-item {% if page_id == 'notifications' %}active{% endif %}" href="/notifications" data-icon="bell"><span>Notifications</span><span class="nav-badge" id="navNotifBadge" style="display:none">0</span></a>
+
+            <div class="nav-section-label">Support</div>
+            <a class="nav-item {% if page_id == 'help' %}active{% endif %}" href="/help" data-icon="lifeBuoy"><span>Help Center</span></a>
+            <a class="nav-item {% if page_id == 'accessibility' %}active{% endif %}" href="/accessibility" data-icon="accessibility"><span>Accessibility</span></a>
+            <a class="nav-item {% if page_id == 'about' %}active{% endif %}" href="/about" data-icon="info"><span>About</span></a>
+            <a class="nav-item {% if page_id == 'settings' %}active{% endif %}" href="/settings" data-icon="settings"><span>Settings</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="model-status-pill" id="modelStatusPill"><span class="dot"></span><span>Checking AI model…</span></div>
+        </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- ===== Main column ===== -->
+    <div class="main-content">
+        <header class="topbar">
+            <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle navigation menu" title="Toggle navigation" data-icon="menu"></button>
+            <div class="breadcrumbs" id="breadcrumbs" aria-label="Breadcrumb"></div>
+            <div class="topbar-search search-box">
+                <span data-icon="search" class="search-icon-slot" aria-hidden="true"></span>
+                <input type="search" class="input" id="globalSearch" placeholder="Search pages, letters, phrases…  ( / )" aria-label="Global search" title="Search pages, letters and phrases — press / to focus">
+            </div>
+            <div class="topbar-actions">
+                <button class="icon-btn bell-btn" id="bellBtn" data-icon="bell" aria-label="Notifications" title="Notifications" aria-haspopup="true"><span class="bell-dot" id="bellDot"></span></button>
+                <button class="user-btn" id="userBtn" aria-haspopup="true" aria-label="Account menu" title="Account menu">
+                    <span class="avatar" id="userAvatar">S</span>
+                    <span class="user-name" id="userName">Guest</span>
+                    <svg class="icon chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+            </div>
+            <!-- Notifications panel -->
+            <div class="notifications-panel" id="notificationsPanel" role="dialog" aria-label="Notifications">
+                <div class="panel-head"><span>Notifications</span><button class="btn btn-ghost btn-sm" id="markAllRead">Mark all read</button></div>
+                <div class="panel-body"></div>
+            </div>
+        </header>
+
+        <div class="search-results-panel" id="globalSearchResults" aria-label="Search results"></div>
+
+        <!-- User dropdown -->
+        <div class="dropdown" id="userMenu" style="position:fixed; top:calc(var(--topbar-height) + 6px); right:20px; z-index:970;">
+            <div class="dropdown-menu" style="display:none" role="menu">
+                <a class="dropdown-item" id="menuProfile" data-icon="user"><span>Profile</span></a>
+                <a class="dropdown-item" id="menuSettings" data-icon="settings"><span>Settings</span></a>
+                <div class="dropdown-divider"></div>
+                <a class="dropdown-item" id="menuLogin" data-icon="logout"><span>Sign in</span></a>
+                <button class="dropdown-item danger" id="menuLogout" data-icon="logout"><span>Sign out</span></button>
+            </div>
+        </div>
+
+        <main class="page-content" id="mainContent">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="/static/js/icons.js"></script>
+<script src="/static/js/data.js"></script>
+<script src="/static/js/store.js"></script>
+<script src="/static/js/ui.js"></script>
+<script src="/static/js/app.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

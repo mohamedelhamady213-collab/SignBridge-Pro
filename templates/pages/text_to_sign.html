@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Text-to-Sign Studio — SignBridge Pro{% endblock %}
+{% block page_id %}text-to-sign{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Text-to-Sign Studio</h1>
+        <p class="page-desc">Type any text and watch it become a sequence of authentic ASL handshapes.
+            Fingerspelling uses the same verified image library as the Alphabet Explorer.</p>
+    </div>
+    <div class="page-header-actions">
+        <span class="badge badge-violet">A–Z · 26 handshapes</span>
+    </div>
+</div>
+
+<div class="studio-grid">
+    <div class="glass-card">
+        <div class="form-group" style="margin-bottom:14px">
+            <label class="form-label" for="textInput">Your text</label>
+            <textarea class="input" id="textInput" rows="3" maxlength="120"
+                placeholder="Type your message here to convert to sign language…"></textarea>
+            <p class="form-hint" id="charCount">0 / 120 characters · letters and spaces only</p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap">
+            <button class="btn btn-primary" id="convertBtn">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                Convert to Sign
+            </button>
+            <button class="btn btn-secondary" id="clearTextBtn">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                Clear
+            </button>
+            <button class="btn btn-ghost" id="speakTextBtn">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                Speak Text
+            </button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px" id="presetRow">
+            <button class="chip" data-preset="HELLO">HELLO</button>
+            <button class="chip" data-preset="THANK YOU">THANK YOU</button>
+            <button class="chip" data-preset="MY NAME IS">MY NAME IS</button>
+            <button class="chip" data-preset="GOOD MORNING">GOOD MORNING</button>
+            <button class="chip" data-preset="SIGN LANGUAGE">SIGN LANGUAGE</button>
+        </div>
+    </div>
+
+    <div class="glass-card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+                Sign sequence
+            </h3>
+            <div style="display:flex; gap:6px">
+                <button class="icon-btn" id="playBtn" title="Play sequence" aria-label="Play sequence"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg></button>
+                <button class="icon-btn" id="pauseBtn" title="Pause" aria-label="Pause"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg></button>
+                <button class="icon-btn" id="copySeqBtn" title="Copy text" aria-label="Copy text"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+                <button class="icon-btn" id="saveSeqBtn" title="Save to history" aria-label="Save to history"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></button>
+            </div>
+        </div>
+        <div class="signs-display" id="signDisplay">
+            <p style="color:var(--text-muted); width:100%; text-align:center; font-size:1rem; margin:0">
+                Enter text above and click <strong>Convert to Sign</strong> to see the fingerspelled sequence
+            </p>
+        </div>
+        <div style="margin-top:14px">
+            <div class="progress-track"><div class="progress-fill" id="playProgress" style="width:0"></div></div>
+            <p class="form-hint" id="playStatus" style="margin-top:8px">Playback idle — convert some text first.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/text-to-sign.js"></script>
+{% endblock %}

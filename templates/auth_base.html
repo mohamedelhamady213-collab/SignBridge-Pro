@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SignBridge Pro{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/design-system.css">
+    <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="auth-body">
+<a class="skip-link" href="#authCard">Skip to form</a>
+
+<div class="bg-video-wrap" aria-hidden="true">
+    <video autoplay muted loop playsinline preload="auto">
+        <source src="/static/assets/video/background.mp4" type="video/mp4">
+    </video>
+    <div class="bg-video-fallback"></div>
+</div>
+<div class="bg-video-overlay" aria-hidden="true"></div>
+<div class="orb orb-1" aria-hidden="true"></div>
+<div class="orb orb-2" aria-hidden="true"></div>
+
+<div class="auth-page">
+    <div class="auth-card {% block card_class %}{% endblock %}" id="authCard">
+        {% block content %}{% endblock %}
+    </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="/static/js/icons.js"></script>
+<script src="/static/js/store.js"></script>
+<script src="/static/js/ui.js"></script>
+<script src="/static/js/auth.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
