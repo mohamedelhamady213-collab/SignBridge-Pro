@@ -4,6 +4,7 @@
  * Interface translation only: the recognition model stays ASL letters.
  */
 window.SB_AR = Object.assign(window.SB_AR || {}, {
+    "Try the camera again": "جرّب الكاميرا تاني",
     "face a light source (avoid backlight), keep your hand inside the frame with your arm visible, hold each letter steady for about a second, and use a plain background. If the browser blocks the camera, click the padlock icon in the address bar and allow camera.": "خلّي مصدر الضوء قدامك (مش وراك)، وخلّي إيدك جوه الإطار ودراعك ظاهر، وثبّت كل حرف حوالي ثانية، واستخدم خلفية سادة. ولو المتصفح منع الكاميرا، دوس على علامة القفل في شريط العنوان واسمح بالكاميرا.",
 
 /* ---------- shell / chrome ---------- */
