@@ -321,3 +321,14 @@ img, svg, video, canvas { max-width: 100%; }
     [dir="rtl"] .toast-container { left: 12px; right: 12px; }
     .toast { max-width: none; }
 }
+
+/* Card headings: inline icons were stretching to fill the row (About page) */
+.glass-card h3 > .icon,
+.glass-card h3 .icon,
+.card-title .icon,
+.modal-title .icon,
+.detail-section h4 .icon {
+    width: 22px;
+    height: 22px;
+    flex: none;
+}
