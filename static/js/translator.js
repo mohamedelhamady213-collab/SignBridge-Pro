@@ -766,8 +766,13 @@ document.addEventListener('DOMContentLoaded', function () {
             return langs.map(x => String(x).toLowerCase()).some(x => x === 'ar' || x === 'arabic');
         }
         if (langs && typeof langs === 'object') {
-            if (typeof langs.ar === 'boolean') return langs.ar;
-            if (typeof langs.arabic === 'boolean') return langs.arabic;
+            const ar = langs.ar !== undefined ? langs.ar : langs.arabic;
+            if (typeof ar === 'boolean') return ar;
+            if (ar && typeof ar === 'object') {
+                if (typeof ar.model_loaded === 'boolean') return ar.model_loaded;
+                if (typeof ar.available === 'boolean') return ar.available;
+                if (typeof ar.recognition === 'string') return ar.recognition !== 'unavailable';
+            }
         }
         return false;
     }
@@ -776,6 +781,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!result || typeof result !== 'object') return false;
         if (result.available === false) return true;
         const err = String(result.error || '').toLowerCase();
+        if (err === 'recognition_unavailable' || err.includes('unavailable')) return true;
         return result.success === false && (err.includes('arabic') || err.includes('language'));
     }
 
