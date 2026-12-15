@@ -74,3 +74,6 @@
 html.lang-ar .boot-card h2,
 html.lang-ar .boot-status,
 html.lang-ar .boot-note { font-family: 'Cairo', 'Inter', system-ui, sans-serif; }
+
+/* The .btn class sets display, which would otherwise beat the hidden attribute */
+#bootRetry[hidden] { display: none !important; }
