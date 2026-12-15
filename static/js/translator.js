@@ -203,13 +203,19 @@ document.addEventListener('DOMContentLoaded', function () {
         els.speakBtn.setAttribute('title', on ? 'Stop speaking' : 'Speak translation');
     }
 
+    function textSpeechLang(text) {
+        /* Phrases are English, Arabic letters are Arabic: the voice follows
+           the text, not the recognition switch. */
+        return /[\u0600-\u06FF]/.test(text || '') ? 'ar-EG' : 'en-US';
+    }
+
     function speakText(text) {
         if (!text) return;
         state.isSpeaking = true;
         markSpeaking(true);
         SB.speak(text, {
             rate: Store.get('settings').speechRate,
-            lang: speechLang(),
+            lang: textSpeechLang(text),
             onend: () => { state.isSpeaking = false; markSpeaking(false); }
         });
     }

@@ -48,7 +48,13 @@ document.addEventListener('DOMContentLoaded', function () {
             e.stopPropagation();
             userMenu.classList.toggle('open');
         });
-        document.getElementById('menuLogout')?.addEventListener('click', () => {
+        document.getElementById('menuLogout')?.addEventListener('click', async () => {
+            /* The account lives on the server, so signing out has to end the
+               server session as well. It used to clear only the browser copy,
+               which left every protected page open. */
+            try {
+                await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+            } catch (e) { /* offline: still clear the local view below */ }
             Store.logout();
             SB.toast('Signed out — see you soon!', 'success');
             setTimeout(() => window.location.href = '/login', 600);

@@ -130,43 +130,4 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     /* ---- FORGOT PASSWORD ---- */
-    const forgotForm = document.getElementById('forgotForm');
-    if (forgotForm) {
-        const emailInput = document.getElementById('forgotEmail');
-        const resetFields = document.getElementById('resetFields');
-        const submitBtn = document.getElementById('forgotSubmit');
-        let stage = 0;
-        forgotForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const errEl = document.getElementById('forgotEmailError');
-            if (stage === 0) {
-                if (!EMAIL_RE.test(emailInput.value.trim())) { setError(emailInput, errEl, true); return; }
-                setError(emailInput, errEl, false);
-                submitBtn.classList.add('is-loading');
-                submitBtn.textContent = 'Checking…';
-                await new Promise(r => setTimeout(r, 700));
-                submitBtn.classList.remove('is-loading');
-                const account = Store.findAccount(emailInput.value.trim());
-                if (account) {
-                    // Local demo reset: reveal password fields
-                    stage = 1;
-                    resetFields.style.display = '';
-                    submitBtn.textContent = 'Reset local password';
-                    SB.toast('Local account found — set a new password below (demo reset, no email is sent).', 'info', 4500);
-                } else {
-                    submitBtn.textContent = 'Send reset link';
-                    SB.toast('No local account for this email. A real reset needs an email service in the backend — you can register instead.', 'warning', 5000);
-                }
-            } else {
-                const newPw = document.getElementById('newPassword');
-                if (newPw.value.length < 8) { setError(newPw, document.getElementById('newPasswordError'), true); return; }
-                setError(newPw, document.getElementById('newPasswordError'), false);
-                const accounts = JSON.parse(localStorage.getItem('signbridge.pro.accounts') || '[]');
-                const acc = accounts.find(a => a.email.toLowerCase() === emailInput.value.trim().toLowerCase());
-                if (acc) { acc.password = newPw.value; localStorage.setItem('signbridge.pro.accounts', JSON.stringify(accounts)); }
-                SB.toast('Local demo password updated. You can sign in now.', 'success');
-                setTimeout(() => window.location.href = '/login', 900);
-            }
-        });
-    }
 });

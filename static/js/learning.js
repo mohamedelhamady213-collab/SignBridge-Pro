@@ -137,6 +137,10 @@ document.addEventListener('DOMContentLoaded', function () {
         const phrasesPct = Math.round(progress.phrasesLearned.length / Data.PHRASES.length * 100);
         document.getElementById('lettersDone').textContent = progress.alphabetViewed.length;
         document.getElementById('phrasesDone').textContent = progress.phrasesLearned.length;
+        /* The library grew to 43 phrases; the denominator follows the data so
+           it cannot drift from the phrasebook again. */
+        const phrasesTotal = document.getElementById('phrasesTotal');
+        if (phrasesTotal) phrasesTotal.textContent = Data.PHRASES.length;
         document.getElementById('lettersBar').style.width = Math.max(lettersPct, 2) + '%';
         document.getElementById('phrasesBar').style.width = Math.max(phrasesPct, 2) + '%';
         document.getElementById('favCount').textContent = Store.get('favorites').length;

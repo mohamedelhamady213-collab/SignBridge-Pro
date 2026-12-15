@@ -51,12 +51,12 @@
                     Account status
                 </h3>
             </div>
-            <div class="status-row"><span class="lbl">Account type</span><span class="badge badge-cyan">Local demo</span></div>
+            <div class="status-row"><span class="lbl">Account type</span><span class="badge badge-cyan">Server account</span></div>
             <div class="status-row"><span class="lbl">Signed in as</span><span id="accSignedIn" style="color:var(--text-primary); font-weight:600">Guest</span></div>
-            <div class="status-row"><span class="lbl">Data location</span><span class="badge badge-muted">This browser (localStorage)</span></div>
-            <div class="status-row"><span class="lbl">Server sync</span><span class="badge badge-amber">Not available in backend</span></div>
+            <div class="status-row"><span class="lbl">Data location</span><span class="badge badge-muted">Account: server database · Favourites &amp; history: this browser</span></div>
+            <div class="status-row"><span class="lbl">Password storage</span><span class="badge badge-green">Hashed with Werkzeug</span></div>
             <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap">
-                <a class="btn btn-secondary btn-sm" href="/register" id="goRegister">Create local account</a>
+                <a class="btn btn-secondary btn-sm" href="/register" id="goRegister">Create an account</a>
                 <button class="btn btn-outline-danger btn-sm" id="wipeDataBtn">Erase all local data</button>
             </div>
         </div>
