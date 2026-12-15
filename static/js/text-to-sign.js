@@ -28,8 +28,16 @@ document.addEventListener('DOMContentLoaded', function () {
         sequence: [],       // [{char, img}]
         playIndex: 0,
         playing: false,
-        timer: null
+        timer: null,
+        dir: 'ltr'          // direction the strip is laid out in, from the typed script
     };
+
+    /* The handshape strip follows the script of what was typed: Latin reads
+       left to right (H first on the left), Arabic keeps right to left. */
+    const RTL_SCRIPT_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+    function scriptDirection(text) {
+        return RTL_SCRIPT_RE.test(text) ? 'rtl' : 'ltr';
+    }
     const STEP_MS = 650;
 
     /* char counter */
@@ -62,6 +70,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function renderSequence() {
+        els.signDisplay.setAttribute('dir', state.dir);
         els.signDisplay.innerHTML = '';
         if (!state.sequence.length) {
             els.signDisplay.innerHTML = `<p style="color:var(--text-muted); width:100%; text-align:center; font-size:1rem; margin:0">
@@ -145,7 +154,18 @@ document.addEventListener('DOMContentLoaded', function () {
         const raw = els.textInput.value.trim();
         if (!raw) { SB.toast('Please enter text first', 'warning'); return; }
         const text = sanitize(raw);
-        if (!text) { SB.toast('Please use letters A–Z and spaces only', 'warning'); return; }
+        state.dir = scriptDirection(raw);
+        if (!text) {
+            /* Nothing convertible (Arabic, punctuation only): drop the previous
+               strip so it never shows handshapes for text that isn't in the box. */
+            pause();
+            state.sequence = [];
+            state.playIndex = 0;
+            renderSequence();
+            updateProgress();
+            SB.toast('Please use letters A–Z and spaces only', 'warning');
+            return;
+        }
         pause();
         state.playIndex = 0;
         buildSequence(text);
