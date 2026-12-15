@@ -455,13 +455,20 @@ document.addEventListener('DOMContentLoaded', function () {
             drawHandBox(ctx, landmarks);
 
             // ML Backend Prediction (original path)
-            if (state.mlBackend && state.modelLoaded && !state.isProcessing) {
-                const frame = captureFrame(landmarks);
-                if (frame) {
-                    state.frameBuffer.push(frame);
-                    if (els.pipelineBadge) els.pipelineBadge.textContent = 'buffering';
-                    if (state.frameBuffer.length >= state.bufferSize) {
-                        processFrameBuffer();
+            /* The model path stays the model path while a batch is in flight.
+               `!state.isProcessing` used to be part of this condition, so every
+               frame that landed mid-request fell into the heuristic branch
+               below, printed "local heuristics" and overwrote the model's
+               letter with a finger-shape guess. */
+            if (state.mlBackend && state.modelLoaded) {
+                if (!state.isProcessing) {
+                    const frame = captureFrame(landmarks);
+                    if (frame) {
+                        state.frameBuffer.push(frame);
+                        if (els.pipelineBadge) els.pipelineBadge.textContent = 'buffering';
+                        if (state.frameBuffer.length >= state.bufferSize) {
+                            processFrameBuffer();
+                        }
                     }
                 }
             } else {
