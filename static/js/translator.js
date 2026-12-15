@@ -281,6 +281,16 @@ document.addEventListener('DOMContentLoaded', function () {
         if (els.pipelineBadge) els.pipelineBadge.textContent = text;
     }
 
+    /* The one retry button restarts the camera or hand tracking, depending on
+       what failed. Its label has to say which, or it tells the user the camera
+       stopped when the camera is still running. */
+    function setRetryLabel(mode) {
+        if (!els.retryCameraBtn) return;
+        els.retryCameraBtn.textContent = mode === 'hands'
+            ? say('Restart hand tracking', 'إعادة تشغيل تتبع اليد')
+            : say('Try the camera again', 'جرّب الكاميرا تاني');
+    }
+
     function createHandLandmarker(vision, fileset, delegate) {
         return vision.HandLandmarker.createFromOptions(fileset, {
             baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate: delegate },
@@ -310,6 +320,7 @@ document.addEventListener('DOMContentLoaded', function () {
             state.hands = handLandmarker;
             handsLoading = false;
             state.retryMode = 'camera';
+            setRetryLabel('camera');
             setBadge('ready');
             console.log('✅ MediaPipe HandLandmarker (tasks-vision) ready');
             startProcessLoop();
@@ -328,6 +339,7 @@ document.addEventListener('DOMContentLoaded', function () {
         handLandmarker = null;
         state.hands = null;
         state.retryMode = 'hands';
+        setRetryLabel('hands');
         state.frameBuffer = [];
         setBadge(say('hand tracking stopped', 'تتبع اليد متوقف'));
         if (els.detectionValue) els.detectionValue.textContent = '-';
@@ -954,6 +966,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     async function startCamera() {
         clearCameraNotice();
+        setRetryLabel('camera');
         if (els.loadingOverlay) {
             els.loadingOverlay.classList.remove('hidden');
             els.loadingText.textContent = say('Starting camera…', 'جارٍ تشغيل الكاميرا…');
@@ -1020,6 +1033,7 @@ document.addEventListener('DOMContentLoaded', function () {
         state.isRunning = false;
         state.looping = false;
         state.retryMode = 'camera';
+        setRetryLabel('camera');
         stopTrackingWatchdog();
         clearCameraNotice();
         if (state.stream) {
