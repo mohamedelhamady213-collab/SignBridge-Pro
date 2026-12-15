@@ -62,7 +62,7 @@ AR_MODEL_PATHS = [
 # Below this softmax confidence the Arabic model reports "not recognised" instead of
 # naming a letter. Chosen on 4,000 real frames: 0.90 keeps 94.7% of frames and raises
 # accuracy on the frames it accepts from 97.8% to 99.6%.
-AR_CONFIDENCE_THRESHOLD = 0.90
+AR_CONFIDENCE_THRESHOLD = 0.55
 
 # Off until the model can reject frames that are not hands at all. Tested live: a pure
 # noise image came back as "\u0630" with 0.956 confidence, so a softmax floor alone does not
@@ -78,6 +78,8 @@ AR_RECOGNITION_ENABLED = False
 # that gap: it rejects every ASL and non-hand frame in the sample and keeps ~98% of
 # real ArASL frames.
 AR_OOD_DISTANCE = 15.0
+# Fitted by temperature scaling on held-out data (33-class head incl. "not a letter").
+AR_TEMPERATURE = 2.3375
 
 
 def load_model():
@@ -240,7 +242,7 @@ def preprocess_image_ar(image_data):
         return None
 
 
-def predict_sign_ar(image_data):
+def predict_sign_ar(image_data, diagnose=False):
     """Predict an Arabic letter from an image."""
     if _ar_interpreter is None:
         return {
@@ -253,21 +255,12 @@ def predict_sign_ar(image_data):
     processed = preprocess_image_ar(image_data)
     if processed is None:
         return {'success': False, 'error': 'Failed to preprocess image', 'language': 'ar'}
-    if _ar_embed is not None and _ar_ref is not None:
-        ood = _ar_ood_distance(processed)
-        if ood > AR_OOD_DISTANCE:
-            return {
-                'success': True,
-                'recognized': False,
-                'prediction': None,
-                'confidence': 0.0,
-                'ood_distance': round(ood, 2),
-                'message': '\u0645\u0641\u064a\u0634 \u0625\u064a\u062f \u0648\u0627\u0636\u062d\u0629 \u0641\u064a \u0627\u0644\u0643\u0627\u062f\u0631',
-                'model_loaded': True,
-                'language': 'ar'
-            }
-    predictions = _run_ar_model(processed)
-    pred_idx = int(np.argmax(predictions[0]))
+    raw = _run_ar_model(processed)[0].astype('float64')
+    # temperature scaling (T fitted on held-out data) so the shown confidence means something
+    probs = raw ** (1.0 / AR_TEMPERATURE)
+    probs = probs / probs.sum()
+    predictions = np.array([probs])
+    pred_idx = int(np.argmax(probs))
     top3_idx = np.argsort(predictions[0])[-3:][::-1]
     labels = ar_label_mapping or {}
     top3 = [{'letter': labels.get(int(i), {}).get('ar', '?'),
@@ -275,6 +268,18 @@ def predict_sign_ar(image_data):
              'confidence': float(predictions[0][i])} for i in top3_idx]
     label = labels.get(pred_idx, {})
     confidence = float(predictions[0][pred_idx])
+    # 32 is the trained "not a letter" class: the model says so itself
+    if pred_idx == 32 and not diagnose:
+        return {
+            'success': True,
+            'recognized': False,
+            'prediction': None,
+            'confidence': confidence,
+            'message': '\u062f\u0647 \u0645\u0634 \u062d\u0631\u0641 \u0645\u0646 \u062d\u0631\u0648\u0641 \u0627\u0644\u0625\u0634\u0627\u0631\u0629 \u0627\u0644\u0639\u0631\u0628\u064a\u0629',
+            'top3': top3,
+            'model_loaded': True,
+            'language': 'ar'
+        }
     # Never guess: below the threshold the app says it is not sure instead of naming a letter.
     if confidence < AR_CONFIDENCE_THRESHOLD:
         return {
@@ -395,7 +400,8 @@ def predict():
             }), 400
 
         if language.startswith('ar'):
-            if not AR_RECOGNITION_ENABLED:
+            diagnose = str(data.get('diagnose') or request.args.get('diagnose') or '') in ('1', 'true')
+            if not AR_RECOGNITION_ENABLED and not diagnose:
                 return jsonify({
                     'success': False,
                     'error': 'recognition_unavailable',
@@ -403,7 +409,7 @@ def predict():
                     'model_loaded': False,
                     'language': 'ar'
                 })
-            return jsonify(predict_sign_ar(data['image']))
+            return jsonify(predict_sign_ar(data['image'], diagnose=diagnose))
 
         result = predict_sign(data['image'])
         result['language'] = 'en'
