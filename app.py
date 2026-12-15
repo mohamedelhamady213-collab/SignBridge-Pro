@@ -59,25 +59,14 @@ MODEL_PATHS = [
 AR_MODEL_PATHS = [
     'models/ar_model.tflite',
 ]
-# Below this softmax confidence the Arabic model reports "not recognised" instead of
-# naming a letter. Chosen on 4,000 real frames: 0.90 keeps 94.7% of frames and raises
-# accuracy on the frames it accepts from 97.8% to 99.6%.
+# Last-resort floor on the temperature-scaled confidence. The model refuses non-letters
+# itself through its 33rd class; this only catches a genuinely unsure real frame.
 AR_CONFIDENCE_THRESHOLD = 0.55
 
-# Off until the model can reject frames that are not hands at all. Tested live: a pure
-# noise image came back as "\u0630" with 0.956 confidence, so a softmax floor alone does not
-# stop confident guesses on out-of-distribution frames. Flip to True once an
-# embedding-distance gate is in place.
+# Arabic recognition is served. The model has an explicit "not a letter" class, so it
+# refuses non-ArSL hands and non-hand frames itself instead of guessing at them.
 AR_RECOGNITION_ENABLED = True
 
-# Out-of-distribution gate. The Arabic model is confidently wrong on frames that are
-# not hands at all (a noise frame scored 0.956 for "\u0630"), so before trusting a
-# prediction we measure the frame's embedding distance to a sample of real training
-# embeddings. Measured on three sets: real ArASL frames sit at 4.9-13.8, hands making
-# ASL letters (not ArSL) at 16.4-21.6, and non-hand images at 21.2-36.2. 15.0 is inside
-# that gap: it rejects every ASL and non-hand frame in the sample and keeps ~98% of
-# real ArASL frames.
-AR_OOD_DISTANCE = 15.0
 # Fitted by temperature scaling on held-out data (33-class head incl. "not a letter").
 AR_TEMPERATURE = 2.3375
 
@@ -136,45 +125,6 @@ def load_ar_model():
         with open('models/ar_labels.json', 'r') as f:
             ar_label_mapping = {int(k): v for k, v in json.load(f).items()}
     return _ar_interpreter is not None
-
-
-_ar_embed_lock = threading.Lock()
-_ar_embed = None
-_ar_embed_in = None
-_ar_embed_out = None
-_ar_ref = None
-
-
-def load_ar_embedding():
-    """Load the embedding model and the reference sample used by the OOD gate."""
-    global _ar_embed, _ar_embed_in, _ar_embed_out, _ar_ref
-    try:
-        interp = Interpreter(model_path='models/ar_embed.tflite', num_threads=2)
-        interp.allocate_tensors()
-        _ar_embed = interp
-        _ar_embed_in = interp.get_input_details()[0]['index']
-        _ar_embed_out = interp.get_output_details()[0]['index']
-    except Exception as e:
-        print(f"\u26a0\ufe0f  Arabic embedding model unavailable: {e}")
-        _ar_embed = None
-    try:
-        with np.load('models/ar_ref.npz') as d:
-            _ar_ref = d['x'].astype('float32')
-        print(f"\u2705 Arabic OOD reference: {_ar_ref.shape[0]} embeddings")
-    except Exception as e:
-        print(f"\u26a0\ufe0f  Arabic OOD reference unavailable: {e}")
-        _ar_ref = None
-    return _ar_embed is not None and _ar_ref is not None
-
-
-def _ar_ood_distance(batch):
-    """Mean distance to the 5 nearest reference embeddings; large means "not a known hand"."""
-    with _ar_embed_lock:
-        _ar_embed.set_tensor(_ar_embed_in, batch)
-        _ar_embed.invoke()
-        v = _ar_embed.get_tensor(_ar_embed_out)[0]
-    d = ((_ar_ref - v) ** 2).sum(axis=1)
-    return float(np.sqrt(np.sort(d)[:5]).mean())
 
 
 def _run_ar_model(batch):
@@ -583,7 +533,6 @@ if __name__ == '__main__':
     # Load model
     model_loaded = load_model()
     load_ar_model()
-    load_ar_embedding()
 
     print(f"\n📊 Model Status: {'✅ Loaded' if model_loaded else '⚠️  Mock Mode'}")
     print("=" * 60)
