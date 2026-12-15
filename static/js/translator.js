@@ -799,7 +799,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (els.recogNote) els.recogNote.hidden = !unavailable;
 
         if (els.recogStatus) {
-            if (!isAr) els.recogStatus.textContent = 'ASL letters A–Z';
+            if (!isAr) els.recogStatus.textContent = '24 letters · A–Y (no J/Z)';
             else if (ready) els.recogStatus.textContent = 'Arabic letters';
             else els.recogStatus.textContent = 'Arabic not available';
         }

@@ -543,3 +543,15 @@ window.SB_AR = Object.assign(window.SB_AR || {}, {
 "Letters mode": "وضع الحروف",
 "Sentences mode": "وضع الجمل",
 });
+
+/* ---------- honest recognition limits ---------- */
+window.SB_AR = Object.assign(window.SB_AR || {}, {
+"Letters Recognised": "حروف يتعرف عليها",
+"The camera recognises 24 static letters (A–Y). J and Z are motion letters: the library teaches them, a single frame cannot show them.": "الكاميرا تتعرف على 24 حرفًا ثابتًا (من A إلى Y). الحرفان J و Z حرفا حركة: المكتبة تعلّمهما، لكن الإطار الواحد لا يستطيع إظهارهما.",
+"24 recognised by the camera": "24 حرفًا تتعرف عليها الكاميرا",
+"26 verified handshapes": "26 شكل يد موثّق",
+"Motion · not recognised by camera": "حركة · لا تتعرف عليها الكاميرا",
+"The live camera cannot recognise this letter: a single frame has no motion. Learn it here and practise it in front of a person.": "الكاميرا المباشرة لا تستطيع التعرف على هذا الحرف، فالإطار الواحد لا يحتوي حركة. تعلّمه هنا وتدرّب عليه أمام شخص.",
+"24 letters · A–Y (no J/Z)": "24 حرفًا · من A إلى Y (بدون J و Z)",
+"All 26 letters with authentic handshape illustrations. Click any letter for positioning, finger placement and step-by-step learning instructions. J and Z are motion letters: the library teaches them, but the camera cannot recognise them from a single frame.": "كل الحروف الـ26 برسوم يد أصلية. اضغط أي حرف لرؤية وضعه وموضع الأصابع وتعليمات التعلم خطوة بخطوة. الحرفان J و Z حرفا حركة: المكتبة تعلّمهما، لكن الكاميرا لا تستطيع التعرف عليهما من إطار واحد.",
+});

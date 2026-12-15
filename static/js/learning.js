@@ -48,6 +48,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <div class="sign-tile"><img src="${Data.IMG}asl_${L}.png" alt="ASL handshape for letter ${L}" loading="lazy" data-letter="${L}"></div>
                     <div class="card-letter">${L}</div>
                     <p class="card-name">${s.name}${s.movement ? ' · movement' : ''}</p>
+                    ${s.movement ? '<span class="motion-badge">Motion · not recognised by camera</span>' : ''}
                 </div>`;
             }).join('');
             grid.querySelectorAll('img').forEach(imgFallback);
