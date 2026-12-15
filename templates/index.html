@@ -10,6 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/design-system.css">
     <link rel="stylesheet" href="/static/css/app.css">
+    <link rel="stylesheet" href="/static/css/rtl.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -42,6 +44,10 @@
             <li><a href="/alphabet">Learn</a></li>
         </ul>
         <div class="landing-nav-cta">
+            <div class="lang-switch" role="group" aria-label="Interface language" title="Interface language">
+                <button type="button" data-lang="en" class="active" aria-pressed="true">EN</button>
+                <button type="button" data-lang="ar" aria-pressed="false">ع</button>
+            </div>
             <a class="btn btn-ghost btn-sm" href="/login">Sign in</a>
             <a class="btn btn-primary btn-sm" href="/dashboard">Get Started</a>
         </div>
@@ -276,6 +282,8 @@
 <script src="/static/js/data.js"></script>
 <script src="/static/js/store.js"></script>
 <script src="/static/js/ui.js"></script>
+<script src="/static/js/i18n-ar.js"></script>
+<script src="/static/js/i18n.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const SB = window.SB, Data = window.SBData;

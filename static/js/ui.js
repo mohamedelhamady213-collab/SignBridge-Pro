@@ -64,6 +64,22 @@
         });
     };
 
+
+    /* ---- Sign imagery ----
+       Phrases and sentences get a real image of the sign instead of a
+       placeholder icon: the phrase spelled with the verified A-Z handshape
+       library. It is labelled as fingerspelling so nothing overclaims. */
+    SB.signStrip = function (text, opts = {}) {
+        const letters = String(text || '').toUpperCase().replace(/[^A-Z]/g, '').split('');
+        if (!letters.length) return '';
+        const max = opts.max || 14;
+        const shown = letters.slice(0, max);
+        const tiles = shown.map(L => `<span class="strip-letter"><img src="/static/assets/signs/asl/asl_${L}.png" alt="${L}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${L}'}))"></span>`).join('');
+        const more = letters.length > max ? `<span class="strip-label">+${letters.length - max}</span>` : '';
+        const label = opts.label === false ? '' : `<span class="strip-label">Fingerspelled</span>`;
+        return `<div class="sign-strip${opts.compact ? ' compact' : ''}" aria-label="Fingerspelled ${text}">${tiles}${more}${label}</div>`;
+    };
+
     /* ---- Favorites ---- */
     SB.favButtonHTML = function (type, id, cls = 'fav-star') {
         const on = Store.isFavorite(type, id);

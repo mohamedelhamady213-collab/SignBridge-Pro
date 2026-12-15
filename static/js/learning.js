@@ -290,6 +290,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ${learned ? '<span class="badge badge-green">Learned ✓</span>' : ''}
                     </div>
                     <span class="badge badge-muted" style="align-self:flex-start">${p.cat}</span>
+                    ${SB.signStrip(p.text)}
                     <p class="phrase-desc">${p.desc}</p>
                     <div class="phrase-tip"><strong>How to sign:</strong> ${p.tip}</div>
                     <div class="phrase-actions">

@@ -50,7 +50,10 @@ document.addEventListener('DOMContentLoaded', function () {
         pipelineBadge: document.getElementById('pipelineBadge'),
         fpsIndicator: document.getElementById('fpsIndicator'),
         saveBtn: document.getElementById('saveBtn'),
-        resetSettings: document.getElementById('resetSettings')
+        resetSettings: document.getElementById('resetSettings'),
+        recogSwitch: document.getElementById('recogSwitch'),
+        recogNote: document.getElementById('recogNote'),
+        recogStatus: document.getElementById('recogStatus')
     };
 
     if (!els.video || !els.canvas) {
@@ -84,7 +87,12 @@ document.addEventListener('DOMContentLoaded', function () {
         frameBuffer: [],
         bufferSize: 5,
         isProcessing: false,
-        frameCount: 0
+        frameCount: 0,
+        // Recognition language: 'en' (ASL letters) or 'ar'.
+        // The Arabic model is being added by the model task; until the server
+        // reports it, Arabic is offered but clearly marked unavailable.
+        recogLang: 'en',
+        arabicAvailable: null
     };
 
     /* Restore persisted settings (same knobs, now saved across visits) */
@@ -93,6 +101,12 @@ document.addEventListener('DOMContentLoaded', function () {
     state.letterCooldown = savedSettings.letterCooldown;
     state.showSkeleton = savedSettings.showSkeleton;
     state.autoSpeak = savedSettings.autoSpeak;
+
+    const RECOG_KEY = 'signbridge.pro.recogLang';
+    try {
+        const savedRecog = localStorage.getItem(RECOG_KEY);
+        if (savedRecog === 'ar' || savedRecog === 'en') state.recogLang = savedRecog;
+    } catch (e) { /* private mode */ }
 
     /* ===== INIT SEQUENCE ===== */
     function init() {
@@ -112,6 +126,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
         setupSentences();
         setupEventListeners();
+        bindRecogSwitch();
+        applyRecogLang();
         initSpeech();
         checkBackendStatus();
         applySettingsToControls();
@@ -160,6 +176,8 @@ document.addEventListener('DOMContentLoaded', function () {
             const response = await fetch(`${state.apiUrl}/api/status`);
             const data = await response.json();
             state.modelLoaded = data.model_loaded;
+            state.arabicAvailable = readArabicAvailability(data);
+            applyRecogLang();
             if (data.model_loaded) {
                 SB.toast('🤖 ML model loaded — real-time predictions active.', 'success');
                 console.log('✅ ML Backend connected - Model loaded');
@@ -217,7 +235,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const response = await fetch(`${state.apiUrl}/api/predict`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ image: imageData })
+                body: JSON.stringify({ image: imageData, language: state.recogLang })
             });
             return await response.json();
         } catch (error) {
@@ -231,7 +249,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const response = await fetch(`${state.apiUrl}/api/batch_predict`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ images: frames })
+                body: JSON.stringify({ images: frames, language: state.recogLang })
             });
             return await response.json();
         } catch (error) {
@@ -311,6 +329,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 type: 'letter'
             };
             handleDetection(detection);
+        } else if (result && languageUnavailable(result)) {
+            state.arabicAvailable = false;
+            applyRecogLang();
+            if (els.pipelineBadge) els.pipelineBadge.textContent = 'unavailable';
         } else if (els.pipelineBadge) {
             els.pipelineBadge.textContent = 'error';
         }
@@ -682,9 +704,9 @@ document.addEventListener('DOMContentLoaded', function () {
         els.sentencesGrid.innerHTML = Data.SENTENCES.map((s, i) => `
             <div class="glass-card hoverable phrase-card" data-id="${s.id}" role="button" tabindex="0" style="animation-delay:${i * 0.08}s">
                 <div style="display:flex; align-items:center; gap:12px">
-                    <div class="stat-icon cyan" style="width:44px;height:44px">${SB.icon(s.icon)}</div>
                     <h3 style="margin:0">${s.text}</h3>
                 </div>
+                ${SB.signStrip(s.text, { compact: true, max: 10 })}
                 <p class="phrase-desc">${s.desc}</p>
                 <div class="phrase-tip"><strong>Gesture:</strong> ${s.gesture}</div>
                 ${SB.favButtonHTML('sentence', s.id, 'fav-star')}
@@ -731,6 +753,82 @@ document.addEventListener('DOMContentLoaded', function () {
         state.frameBuffer = [];
         updateTranslation();
         SB.toast(`Switched to ${mode === 'letters' ? 'Letters' : 'Sentences'} mode`, 'success');
+    }
+
+
+    /* ===== RECOGNITION LANGUAGE (English/ASL vs Arabic) ===== */
+    function readArabicAvailability(data) {
+        if (!data || typeof data !== 'object') return false;
+        if (typeof data.arabic_available === 'boolean') return data.arabic_available;
+        if (typeof data.arabic === 'boolean') return data.arabic;
+        const langs = data.languages || data.models || null;
+        if (Array.isArray(langs)) {
+            return langs.map(x => String(x).toLowerCase()).some(x => x === 'ar' || x === 'arabic');
+        }
+        if (langs && typeof langs === 'object') {
+            if (typeof langs.ar === 'boolean') return langs.ar;
+            if (typeof langs.arabic === 'boolean') return langs.arabic;
+        }
+        return false;
+    }
+
+    function languageUnavailable(result) {
+        if (!result || typeof result !== 'object') return false;
+        if (result.available === false) return true;
+        const err = String(result.error || '').toLowerCase();
+        return result.success === false && (err.includes('arabic') || err.includes('language'));
+    }
+
+    function applyRecogLang() {
+        const isAr = state.recogLang === 'ar';
+        const ready = state.arabicAvailable === true && state.modelLoaded;
+        const unavailable = isAr && !ready;
+
+        els.recogSwitch?.querySelectorAll('[data-recog]').forEach(btn => {
+            const on = btn.getAttribute('data-recog') === state.recogLang;
+            btn.classList.toggle('active', on);
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+
+        if (els.recogNote) els.recogNote.hidden = !unavailable;
+
+        if (els.recogStatus) {
+            if (!isAr) els.recogStatus.textContent = 'ASL letters A–Z';
+            else if (ready) els.recogStatus.textContent = 'Arabic letters';
+            else els.recogStatus.textContent = 'Arabic not available';
+        }
+
+        if (els.startBtn) {
+            const blocked = unavailable;
+            els.startBtn.disabled = blocked;
+            els.startBtn.setAttribute('aria-disabled', blocked ? 'true' : 'false');
+        }
+    }
+
+    function setRecogLang(next) {
+        if (next !== 'ar' && next !== 'en') return;
+        if (state.recogLang === next) return;
+        state.recogLang = next;
+        try { localStorage.setItem(RECOG_KEY, next); } catch (e) { /* private mode */ }
+        // Recognition output belongs to one language; start clean on a switch.
+        state.currentWord = '';
+        state.detectedLetters = [];
+        state.lastLetter = '';
+        state.stableCount = 0;
+        state.frameBuffer = [];
+        updateTranslation();
+        applyRecogLang();
+        if (next === 'ar' && state.arabicAvailable !== true) {
+            SB.toast('Arabic recognition is not available on this server yet', 'warning', 4200);
+        } else {
+            SB.toast(next === 'ar' ? 'Recognition language: Arabic' : 'Recognition language: English (ASL)', 'success', 2200);
+        }
+    }
+
+    function bindRecogSwitch() {
+        els.recogSwitch?.querySelectorAll('[data-recog]').forEach(btn => {
+            btn.addEventListener('click', () => setRecogLang(btn.getAttribute('data-recog')));
+        });
     }
 
     /* ===== EVENT LISTENERS ===== */

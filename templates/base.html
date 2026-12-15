@@ -10,6 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/design-system.css">
     <link rel="stylesheet" href="/static/css/app.css">
+    <link rel="stylesheet" href="/static/css/rtl.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
     {% block head %}{% endblock %}
 </head>
 <body data-page="{{ page_id }}">
@@ -80,6 +82,10 @@
                 <input type="search" class="input" id="globalSearch" placeholder="Search pages, letters, phrases…  ( / )" aria-label="Global search" title="Search pages, letters and phrases — press / to focus">
             </div>
             <div class="topbar-actions">
+                <div class="lang-switch" role="group" aria-label="Interface language" title="Interface language">
+                    <button type="button" data-lang="en" class="active" aria-pressed="true">EN</button>
+                    <button type="button" data-lang="ar" aria-pressed="false">ع</button>
+                </div>
                 <button class="icon-btn bell-btn" id="bellBtn" data-icon="bell" aria-label="Notifications" title="Notifications" aria-haspopup="true"><span class="bell-dot" id="bellDot"></span></button>
                 <button class="user-btn" id="userBtn" aria-haspopup="true" aria-label="Account menu" title="Account menu">
                     <span class="avatar" id="userAvatar">S</span>
@@ -120,6 +126,8 @@
 <script src="/static/js/store.js"></script>
 <script src="/static/js/ui.js"></script>
 <script src="/static/js/app.js"></script>
+<script src="/static/js/i18n-ar.js"></script>
+<script src="/static/js/i18n.js"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>
