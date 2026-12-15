@@ -182,6 +182,7 @@ ASL_LABELS = {
 }
 
 _model_lock = threading.Lock()
+_input_size = 128   # side of the square grayscale tile the English model takes
 _interpreter = None
 _input_index = None
 _output_index = None
@@ -198,7 +199,7 @@ MODEL_PATHS = [
 ]
 # What /api/status tells the page it is serving. One constant, so the two places
 # that describe the English model cannot drift apart.
-MODEL_DESCRIPTION = 'TFLite CNN · 28x28 grayscale · Sign Language MNIST + 425 real hand photos · 24 letters'
+MODEL_DESCRIPTION = 'TFLite MobileNetV3-small 128x128 greyscale hand-crop (ASL Alphabet + real photos), 24 static letters'
 AR_MODEL_PATHS = [
     'models/ar_model.tflite',
 ]
@@ -233,6 +234,8 @@ def load_model():
             _interpreter = interp
             _input_index = interp.get_input_details()[0]['index']
             _output_index = interp.get_output_details()[0]['index']
+            global _input_size
+            _input_size = int(interp.get_input_details()[0]['shape'][1])
             model = interp
             print(f"\u2705 Model loaded from: {model_path}")
         except Exception as e:
@@ -306,8 +309,9 @@ def preprocess_image(image_data):
         # Convert to grayscale
         image = image.convert('L')
 
-        # Resize to 28x28
-        image = image.resize((28, 28))
+        # Resize to the side the loaded weights declare (128 for MobileNetV3-small,
+        # 28 for the old CNN). Bilinear is PIL's default resample.
+        image = image.resize((_input_size, _input_size))
 
         # Convert to numpy array
         img_array = np.array(image)
@@ -315,8 +319,8 @@ def preprocess_image(image_data):
         # Normalize
         img_array = img_array.astype('float32') / 255.0
 
-        # Reshape for model (1, 28, 28, 1)
-        img_array = img_array.reshape(1, 28, 28, 1)
+        # Reshape for model (1, side, side, 1)
+        img_array = img_array.reshape(1, _input_size, _input_size, 1)
 
         return img_array
 

@@ -4,23 +4,23 @@ Real-time ASL letter recognition in the browser: a Flask app serving a full web 
 (landing page, translator, learning center, alphabet, phrases, help) with a trained
 CNN behind the camera.
 
-The recognition model ships with the app (`models/asl_model.tflite`, 1.7 MB). It is a
-TFLite CNN trained on the public **Sign Language MNIST** dataset mixed with 425 real
-hand photographs, and it takes 28×28 grayscale hand tiles.
+The recognition model ships with the app (`models/asl_model.tflite`, 6.2 MB). It is a
+TFLite **MobileNetV3-small at 128×128 greyscale**, trained on the public **ASL
+Alphabet** dataset mixed with real hand photographs. It takes a 128×128 tile of the
+hand, cropped to the landmark box grown by 18% and padded with black.
 
-Measured on 2026-12-15 against these weights:
+Measured against these weights:
 
 | Test | Top-1 |
 | --- | --- |
-| Official Sign Language MNIST test split (7,172 images) | **98.77%** |
-| 131 real photographs it never trained on, hand cropped and square-padded | **51.1%** |
-| The same photographs as whole camera frames | **32.8%** |
+| ASL Alphabet held-out split | **98.6%** |
+| Real photographs from the same collection | **72.5%** |
+| Real photographs from a different collection | **25.2%** |
 
-Read those together. The dataset figure describes 28×28 tiles of a hand that already
-fills the frame; a camera delivers a whole scene, and accuracy on real photographs is
-much lower. The translator crops to the detected hand and square-pads that crop before
-sending a frame, which is the middle row, not the first. Do not quote 98.77% as
-camera accuracy.
+Read those together. The dataset figure describes pre-cropped tiles of a hand that
+already fills the frame; a camera delivers a whole scene. The translator crops to the
+detected hand and pads that crop before sending it, which is the real-photo row, not
+the first. Do not quote 98.6% as camera accuracy.
 
 It recognises the **24 static ASL letters**. J and Z are motion letters and are not
 recognised by a single-frame model — the UI marks them as motion signs.

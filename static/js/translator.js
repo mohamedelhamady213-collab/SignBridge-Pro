@@ -4,7 +4,7 @@
  * This module is a faithful port of the original SignBridge Pro ML pipeline
  * (static/main.js). The prediction workflow is preserved EXACTLY:
  *   camera → MediaPipe HandLandmarker (tasks-vision) → hand-bbox crop
- *   (28×28 grayscale JPEG)
+ *   (128×128 grayscale JPEG)
  *   → 5-frame buffer → POST /api/batch_predict  → stability×3 + threshold
  *   + cooldown → translation. The local heuristic fallback (letters &
  *   sentences modes) is also preserved for when the backend model is offline.
@@ -365,13 +365,13 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     /* ===== CAPTURE THE HAND FOR THE MODEL =====
-       The model was trained on 28×28 grayscale crops in which the hand fills
-       the frame (Sign Language MNIST). Drawing the whole webcam frame into
-       28×28 threw the hand away, and the model answered the same letter for
-       every pose. This takes the landmark bounding box, pads it to a square,
-       crops that square out of the video and resizes it to 28×28. */
-    const CROP_PAD = 1.45;      // square side = longer hand side × this
-    const CROP_MIRROR = true;   // match the mirrored selfie view people sign into
+       The English model takes a 128×128 greyscale tile of the hand, cropped the
+       way its training data was: the landmark box grown by 18% of its longer
+       side, centred, square, padded with black where that square runs off the
+       video, then resized bilinearly to the input size. Sending the whole frame
+       is what made every letter come back as H. */
+    const CROP_GROW = 0.18;     // longer hand side + 18%
+    const MODEL_INPUT = 128;    // side of the tile the English weights take
 
     function handCropBox(landmarks, vw, vh) {
         let minX = 1, minY = 1, maxX = 0, maxY = 0;
@@ -382,12 +382,9 @@ document.addEventListener('DOMContentLoaded', function () {
             if (p.y > maxY) maxY = p.y;
         }
         const x0 = minX * vw, y0 = minY * vh, x1 = maxX * vw, y1 = maxY * vh;
-        let side = Math.max(x1 - x0, y1 - y0) * CROP_PAD;
-        side = Math.max(Math.min(side, Math.min(vw, vh)), 16);
+        const side = Math.max(Math.max(x1 - x0, y1 - y0) * (1 + CROP_GROW), 16);
         const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-        const sx = Math.min(Math.max(cx - side / 2, 0), vw - side);
-        const sy = Math.min(Math.max(cy - side / 2, 0), vh - side);
-        return { sx: sx, sy: sy, side: side };
+        return { sx: cx - side / 2, sy: cy - side / 2, side: side };
     }
 
     function captureFrame(landmarks) {
@@ -395,17 +392,31 @@ document.addEventListener('DOMContentLoaded', function () {
         const vw = video.videoWidth, vh = video.videoHeight;
         if (!vw || !vh || !landmarks || !landmarks.length) return null;
         const box = handCropBox(landmarks, vw, vh);
+
+        /* The square can hang off the edge of the video. Whatever is off-frame
+           stays black, which is what the model saw in training. */
+        const square = document.createElement('canvas');
+        square.width = MODEL_INPUT;
+        square.height = MODEL_INPUT;
+        const sctx = square.getContext('2d');
+        sctx.fillStyle = '#000';
+        sctx.fillRect(0, 0, MODEL_INPUT, MODEL_INPUT);
+        const ix0 = Math.max(box.sx, 0), iy0 = Math.max(box.sy, 0);
+        const ix1 = Math.min(box.sx + box.side, vw), iy1 = Math.min(box.sy + box.side, vh);
+        if (ix1 > ix0 && iy1 > iy0) {
+            const scale = MODEL_INPUT / box.side;
+            sctx.drawImage(video, ix0, iy0, ix1 - ix0, iy1 - iy0,
+                (ix0 - box.sx) * scale, (iy0 - box.sy) * scale,
+                (ix1 - ix0) * scale, (iy1 - iy0) * scale);
+        }
+
         const tempCanvas = document.createElement('canvas');
-        tempCanvas.width = 28;
-        tempCanvas.height = 28;
+        tempCanvas.width = MODEL_INPUT;
+        tempCanvas.height = MODEL_INPUT;
         const ctx = tempCanvas.getContext('2d');
         ctx.filter = 'grayscale(100%)';
-        if (CROP_MIRROR) {
-            ctx.translate(28, 0);
-            ctx.scale(-1, 1);
-        }
-        ctx.drawImage(video, box.sx, box.sy, box.side, box.side, 0, 0, 28, 28);
-        return tempCanvas.toDataURL('image/jpeg', 0.9);
+        ctx.drawImage(square, 0, 0);
+        return tempCanvas.toDataURL('image/jpeg', 0.92);
     }
 
     /* ===== SEND TO BACKEND (original API contract, unchanged) ===== */
