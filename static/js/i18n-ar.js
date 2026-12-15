@@ -1106,3 +1106,23 @@ window.SB_AR = Object.assign(window.SB_AR || {}, {
 "Removed from favorites": "أُزيلت من المفضلة",
 "Saved to favorites ★": "تم الحفظ في المفضلة ★",
 });
+
+
+/* ---------- last visible labels ---------- */
+window.SB_AR = Object.assign(window.SB_AR || {}, {
+"Complete the alphabet, including the movement letters J and Z.": "أكمل الأبجدية، بما في ذلك حركتا الحرفين J و Z.",
+"Start": "ابدأ",
+"Review": "مراجعة",
+"Explore all 26 ASL handshapes in the Alphabet Explorer.": "استكشف كل أشكال اليد الـ26 في مستكشف الأبجدية.",
+"Face a light source so the camera sees your hand clearly.": "اجعل مصدر الضوء أمامك حتى ترى الكاميرا يدك بوضوح.",
+"Your AI sign language platform is ready.": "منصتك للغة الإشارة بالذكاء الاصطناعي جاهزة.",
+"An AI-powered sign language translator and learning platform. This short tour shows you the four essentials — you can skip anytime.": "منصة ترجمة وتعلّم للغة الإشارة بالذكاء الاصطناعي. هذه جولة قصيرة تعرض لك الأساسيات الأربعة، ويمكنك تخطيها في أي وقت.",
+"Alphabet": "الأبجدية",
+"Phrases": "العبارات",
+"Gesture:": "الإيماءة:",
+"demo accounts stored locally in your browser": "حسابات تجريبية محفوظة محليًا في متصفحك",
+"🤖 ML model loaded — real-time predictions active.": "🤖 تم تحميل الموديل، والتوقعات الفورية تعمل.",
+"Strength": "القوة",
+"Play": "تشغيل",
+"verified image pending": "الصورة الموثّقة قيد الإعداد",
+});
