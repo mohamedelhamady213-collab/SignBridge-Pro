@@ -61,9 +61,9 @@
             <span class="badge badge-green">HTML / CSS / JavaScript</span>
             <span class="badge badge-muted">Sign Language MNIST dataset</span>
         </div>
-        <p style="margin-top:14px; font-size:0.88rem">The CNN trains on labeled 28×28 grayscale hand images across 27 classes
-            (A–Z plus space). The Flask backend loads it as a TensorFlow SavedModel and serves predictions through the
-            original JSON API.</p>
+        <p style="margin-top:14px; font-size:0.88rem">The CNN is trained on labelled 28×28 grayscale hand images from the Sign Language
+            MNIST dataset. It recognises the 24 static letters (A–Y); J and Z are motion letters and are not in the dataset.
+            The Flask backend serves its predictions through the original JSON API.</p>
     </div>
     <div class="glass-card">
         <h3 style="display:flex; align-items:center; gap:9px">
@@ -71,11 +71,11 @@
             Existing AI capabilities (honest status)
         </h3>
         <ul style="color:var(--text-secondary); font-size:0.9rem; padding-left:20px; margin:0; line-height:1.8">
-            <li><strong>Static letters A–Z + space:</strong> CNN classification from a single downgraded frame, with top-3 alternatives.</li>
-            <li><strong>Six whole-gesture sentences:</strong> detected locally from MediaPipe landmarks (heuristic, no model).</li>
-            <li><strong>Hand tracking &amp; skeleton overlay:</strong> 21 landmarks per frame via MediaPipe.</li>
-            <li><strong>Stability filtering:</strong> 3-frame stability, confidence threshold and cooldown — all preserved from the original implementation.</li>
-            <li><strong>Current limitation:</strong> the uploaded archive is missing the SavedModel weight file, so the backend runs in its built-in demo/mock mode until the file is restored. The UI displays this state truthfully.</li>
+            <li data-i18n-html="about-cap-static"><strong>Static letters A–Y:</strong> CNN classification from a single downgraded frame, with top-3 alternatives.</li>
+            <li data-i18n-html="about-cap-sent"><strong>Six whole-gesture sentences:</strong> detected locally from MediaPipe landmarks (heuristic, no model).</li>
+            <li data-i18n-html="about-cap-track"><strong>Hand tracking &amp; skeleton overlay:</strong> 21 landmarks per frame via MediaPipe.</li>
+            <li data-i18n-html="about-cap-stab"><strong>Stability filtering:</strong> 3-frame stability, confidence threshold and cooldown — all preserved from the original implementation.</li>
+            <li data-i18n-html="about-cap-limit"><strong>Current limitation:</strong> Arabic sign-language recognition is not available yet, and the live translator reads the 24 static letters only (J and Z are motion letters).</li>
         </ul>
     </div>
 </div>
@@ -84,7 +84,7 @@
     <div style="display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap">
         <div>
             <h3 style="margin-bottom:4px">Project information</h3>
-            <p style="margin:0; font-size:0.9rem">Developed by <strong>Yousef Elgohary</strong> — as credited in the original SignBridge Pro interface.
+            <p style="margin:0; font-size:0.9rem" data-i18n-html="about-credits">Developed by <strong>Yousef Elgohary</strong> — as credited in the original SignBridge Pro interface.
                 This premium frontend edition reorganizes the single-page app into a complete multi-page SaaS-style platform while preserving the original AI model integration.</p>
         </div>
         <span class="avatar avatar-lg">Y&amp;M</span>

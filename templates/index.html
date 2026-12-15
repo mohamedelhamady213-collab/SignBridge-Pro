@@ -163,7 +163,7 @@
                     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;color:var(--cyan)" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg>
                     TensorFlow CNN
                 </h3>
-                <p style="margin-bottom:0">A convolutional neural network trained on labeled 28×28 grayscale hand images across 27 classes (A–Z + space). Prediction, preprocessing and the API contract are preserved exactly as trained.</p>
+                <p style="margin-bottom:0">A convolutional neural network trained on labelled 28×28 grayscale hand images from the Sign Language MNIST dataset. It recognises the 24 static letters (A–Y): J and Z are motion letters and are not in the dataset. Prediction and preprocessing are preserved exactly as trained.</p>
             </div>
             <div class="glass-card hoverable reveal" style="padding:26px">
                 <h3 style="display:flex; align-items:center; gap:10px">
@@ -177,7 +177,7 @@
                     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;color:var(--blue)" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                     Flask Backend
                 </h3>
-                <p style="margin-bottom:0">A compact Flask server loads the SavedModel and exposes <code>/api/predict</code> and <code>/api/batch_predict</code> — untouched original endpoints that the new frontend calls exactly as before.</p>
+                <p style="margin-bottom:0" data-i18n-html="index-flask">A compact Flask server loads the trained model and exposes <code>/api/predict</code> and <code>/api/batch_predict</code> — untouched original endpoints that the new frontend calls exactly as before.</p>
             </div>
             <div class="glass-card hoverable reveal" style="padding:26px">
                 <h3 style="display:flex; align-items:center; gap:10px">

@@ -22,11 +22,11 @@
 <div class="tab-panel active" data-group="help" data-panel="start">
     <div class="glass-card">
         <div class="step-guide">
-            <div class="guide-step"><div class="g-num">1</div><div class="g-body"><h4>Take the tour</h4><p>New here? The <a href="/onboarding">Getting Started tour</a> walks you through the translator, alphabet and studio in five short steps.</p></div></div>
-            <div class="guide-step"><div class="g-num">2</div><div class="g-body"><h4>Learn the alphabet</h4><p>Open the <a href="/alphabet">Alphabet Explorer</a> and study a few letters — each has positioning, finger placement and step-by-step instructions. J and Z include movement sequences.</p></div></div>
-            <div class="guide-step"><div class="g-num">3</div><div class="g-body"><h4>Start the camera</h4><p>In the <a href="/translator">Live Translator</a>, click Start Camera and allow access. Hold a letter steady for about a second; the AI needs 3 stable frames above your confidence threshold.</p></div></div>
-            <div class="guide-step"><div class="g-num">4</div><div class="g-body"><h4>Practice phrases</h4><p>Learn everyday expressions in <a href="/phrases">Common Phrases</a>, then fingerspell them letter-by-letter in the <a href="/text-to-sign">Text-to-Sign Studio</a>.</p></div></div>
-            <div class="guide-step"><div class="g-num">5</div><div class="g-body"><h4>Track your progress</h4><p>Letters you explore and phrases you mark as learned build your progress automatically — see it in the <a href="/learning">Learning Center</a> and on your <a href="/dashboard">Dashboard</a>.</p></div></div>
+            <div class="guide-step"><div class="g-num">1</div><div class="g-body"><h4>Take the tour</h4><p data-i18n-html="help-start-1">New here? The <a href="/onboarding">Getting Started tour</a> walks you through the translator, alphabet and studio in five short steps.</p></div></div>
+            <div class="guide-step"><div class="g-num">2</div><div class="g-body"><h4>Learn the alphabet</h4><p data-i18n-html="help-start-2">Open the <a href="/alphabet">Alphabet Explorer</a> and study a few letters — each has positioning, finger placement and step-by-step instructions. J and Z include movement sequences.</p></div></div>
+            <div class="guide-step"><div class="g-num">3</div><div class="g-body"><h4>Start the camera</h4><p data-i18n-html="help-start-3">In the <a href="/translator">Live Translator</a>, click Start Camera and allow access. Hold a letter steady for about a second; the AI needs 3 stable frames above your confidence threshold.</p></div></div>
+            <div class="guide-step"><div class="g-num">4</div><div class="g-body"><h4>Practice phrases</h4><p data-i18n-html="help-start-4">Learn everyday expressions in <a href="/phrases">Common Phrases</a>, then fingerspell them letter-by-letter in the <a href="/text-to-sign">Text-to-Sign Studio</a>.</p></div></div>
+            <div class="guide-step"><div class="g-num">5</div><div class="g-body"><h4>Track your progress</h4><p data-i18n-html="help-start-5">Letters you explore and phrases you mark as learned build your progress automatically — see it in the <a href="/learning">Learning Center</a> and on your <a href="/dashboard">Dashboard</a>.</p></div></div>
         </div>
     </div>
 </div>
@@ -47,7 +47,7 @@
     <div class="grid grid-2">
         <div class="glass-card">
             <h3 style="font-size:1.05rem">Letters mode</h3>
-            <p style="font-size:0.9rem">Each camera frame is downscaled to 28×28 grayscale and buffered — five frames are sent to the CNN, which returns the letter plus top-3 alternatives. A letter is appended to your translation only after 3 stable detections above your confidence threshold, with a cooldown between repeats (all adjustable in <a href="/settings">Settings</a>).</p>
+            <p style="font-size:0.9rem" data-i18n-html="help-letters">Each camera frame is downscaled to 28×28 grayscale and buffered — five frames are sent to the CNN, which returns the letter plus top-3 alternatives. A letter is appended to your translation only after 3 stable detections above your confidence threshold, with a cooldown between repeats (all adjustable in <a href="/settings">Settings</a>).</p>
         </div>
         <div class="glass-card">
             <h3 style="font-size:1.05rem">Sentences mode</h3>
@@ -69,7 +69,7 @@
     <div class="faq-item">
         <button class="faq-q">Is the AI prediction real or simulated?
             <svg class="icon chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
-        <div class="faq-a"><div class="faq-a-inner">Real — the Flask backend runs the trained TensorFlow CNN via the original <code>/api/predict</code> and <code>/api/batch_predict</code> endpoints. However, the uploaded project archive is missing the SavedModel weight file (<code>variables.data-00000-of-00001</code>), so until that file is restored the backend falls back to the original mock mode and the UI says so honestly.</div></div>
+        <div class="faq-a"><div class="faq-a-inner" data-i18n-html="help-faq-real">Real. The Flask backend runs the trained TFLite CNN through the original <code>/api/predict</code> and <code>/api/batch_predict</code> endpoints, and it recognises the 24 static ASL letters (A–Y). J and Z are motion letters that a single frame cannot show, and Arabic sign recognition is not available yet.</div></div>
     </div>
     <div class="faq-item">
         <button class="faq-q">Where is my data stored?
@@ -84,7 +84,7 @@
     <div class="faq-item">
         <button class="faq-q">Why does the model pill say “Demo mode”?
             <svg class="icon chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
-        <div class="faq-a"><div class="faq-a-inner">The backend could not load the trained model. Most often this means the weight shard file is missing (see above), or TensorFlow could not import. The interface stays fully usable; predictions are marked as demo.</div></div>
+        <div class="faq-a"><div class="faq-a-inner">If the pill says Demo mode, the backend could not load the trained model, usually because the weight file is missing or the runtime could not import it. The interface stays fully usable and predictions are marked as demo until the model loads.</div></div>
     </div>
     <div class="faq-item">
         <button class="faq-q">Which letters are hardest for the camera?
@@ -103,7 +103,7 @@
     <div class="glass-card">
         <div class="alert alert-info">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-            <span>The backend has no support-ticket API, so this form opens in <strong>your own email client</strong> — nothing is sent by the website itself.</span>
+            <span data-i18n-html="help-contact">The backend has no support-ticket API, so this form opens in <strong>your own email client</strong> — nothing is sent by the website itself.</span>
         </div>
         <form id="supportForm">
             <div class="grid grid-2" style="gap:14px">

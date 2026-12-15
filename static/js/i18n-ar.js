@@ -1057,3 +1057,39 @@ window.SB_AR = Object.assign(window.SB_AR || {}, {
 "HTML / CSS / JavaScript": "HTML / CSS / JavaScript",
 "AI model online": "موديل الذكاء الاصطناعي متصل",
 });
+
+
+/* ---------- help, about and landing prose ---------- */
+window.SB_AR = Object.assign(window.SB_AR || {}, {
+"Help & Support Center": "مركز المساعدة والدعم",
+"Is the AI prediction real or simulated?": "هل التوقع حقيقي أم محاكاة؟",
+"Do I need an account to translate?": "هل أحتاج حسابًا للترجمة؟",
+"Why does the model pill say “Demo mode”?": "لماذا يظهر مؤشر الموديل «الوضع التجريبي»؟",
+"Which letters are hardest for the camera?": "أي الحروف أصعب على الكاميرا؟",
+"“Tracking” badge but no predictions": "شارة «Tracking» بدون أي توقع",
+"If the pill says Demo mode, the backend could not load the trained model, usually because the weight file is missing or the runtime could not import it. The interface stays fully usable and predictions are marked as demo until the model loads.": "إن ظهر «الوضع التجريبي» فمعناه أن الخادم لم يستطع تحميل الموديل المدرَّب، غالبًا لأن ملف الأوزان مفقود أو لأن بيئة التشغيل لم تستورده. تبقى الواجهة قابلة للاستخدام، وتُعلَّم التوقعات كتجريبية حتى يُحمَّل الموديل.",
+"A convolutional neural network trained on labelled 28×28 grayscale hand images from the Sign Language MNIST dataset. It recognises the 24 static letters (A–Y): J and Z are motion letters and are not in the dataset. Prediction and preprocessing are preserved exactly as trained.": "شبكة عصبية التفافية مدرَّبة على صور يد رمادية 28×28 من مجموعة بيانات Sign Language MNIST. تتعرف على الحروف الثابتة الـ24 من A إلى Y، فالحرفان J و Z حرفا حركة وليسا في مجموعة البيانات. التوقع والمعالجة المسبقة محفوظان كما دُرّبا.",
+"The CNN is trained on labelled 28×28 grayscale hand images from the Sign Language MNIST dataset. It recognises the 24 static letters (A–Y); J and Z are motion letters and are not in the dataset. The Flask backend serves its predictions through the original JSON API.": "الشبكة العصبية مدرَّبة على صور يد رمادية 28×28 من مجموعة بيانات Sign Language MNIST، وتتعرف على الحروف الثابتة الـ24 من A إلى Y، أما J و Z فحرفا حركة وليسا في مجموعة البيانات. ويقدّم خادم Flask توقعاته عبر نفس واجهة JSON الأصلية.",
+"“The confidence meter and top-3 predictions make it easy to trust — or question — every letter. That transparency is what sold me on using it in class.”": "«مقياس الثقة وأفضل ثلاثة احتمالات تجعلك تثق بكل حرف أو تشك فيه بسهولة. هذه الشفافية هي ما جعلني أستخدمه في الصف.»",
+"“The alphabet explorer with real handshape images helped me fix my G and H in ten minutes. My webcam translation accuracy jumped immediately.”": "«مستكشف الأبجدية بصور أشكال اليد الحقيقية ساعدني أصحّح حرفي G و H في عشر دقائق، ودقة الترجمة بالكاميرا تحسنت فورًا.»",
+"“Everything runs locally and nothing about the data handling is hidden. For an accessibility tool, that honesty matters as much as the features.”": "«كل شيء يعمل محليًا ولا شيء مخفي في التعامل مع البيانات. وفي أداة لإمكانية الوصول، هذه الصراحة تساوي المزايا نفسها.»",
+});
+
+/* whole-paragraph translations that carry inline links */
+window.SB_AR_HTML = Object.assign(window.SB_AR_HTML || {}, {
+"help-start-1": "جديد هنا؟ <a href=\"/onboarding\">جولة البداية</a> تمرّ بك على المترجم والأبجدية والاستوديو في خمس خطوات قصيرة.",
+"help-start-2": "افتح <a href=\"/alphabet\">مستكشف الأبجدية</a> وراجع بعض الحروف، فلكل حرف وضعه وموضع أصابعه وتعليمات خطوة بخطوة. والحرفان J و Z فيهما تسلسل حركة.",
+"help-start-3": "في <a href=\"/translator\">المترجم المباشر</a> اضغط تشغيل الكاميرا واسمح بالوصول. ثبّت الحرف نحو ثانية، فالموديل يحتاج ثلاث إطارات ثابتة فوق حد الثقة.",
+"help-start-4": "تعلّم تعبيرات يومية في <a href=\"/phrases\">العبارات الشائعة</a>، ثم هجّئها حرفًا بحرف في <a href=\"/text-to-sign\">استوديو النص إلى إشارة</a>.",
+"help-start-5": "الحروف التي تستكشفها والعبارات التي تعلّمها تبني تقدمك تلقائيًا، وتراه في <a href=\"/learning\">مركز التعلّم</a> وعلى <a href=\"/dashboard\">لوحة التحكم</a>.",
+"help-letters": "كل إطار من الكاميرا يُصغَّر إلى 28×28 بتدرج رمادي ويُخزَّن، وتُرسل خمسة إطارات إلى الشبكة العصبية التي تعيد الحرف مع أفضل ثلاثة احتمالات. ولا يُضاف الحرف إلى ترجمتك إلا بعد ثلاث إشارات ثابتة فوق حد الثقة، مع فترة انتظار بين التكرار (وكلها قابلة للتعديل في <a href=\"/settings\">الإعدادات</a>).",
+"help-contact": "الخادم لا يوفر واجهة تذاكر دعم، لذا يفتح هذا النموذج في <strong>بريدك الإلكتروني</strong>، والموقع نفسه لا يرسل شيئًا.",
+"help-faq-real": "حقيقي. خادم Flask يشغّل شبكة TFLite المدرَّبة عبر واجهتي <code>/api/predict</code> و <code>/api/batch_predict</code>، ويتعرف على 24 حرفًا ثابتًا من A إلى Y. والحرفان J و Z حرفا حركة لا يظهرهما الإطار الواحد، والتعرف على لغة الإشارة العربية غير متاح بعد.",
+"about-credits": "تطوير <strong>يوسف الجوهري</strong> كما هو مذكور في واجهة SignBridge Pro الأصلية. هذه النسخة تعيد تنظيم التطبيق من صفحة واحدة إلى منصة كاملة متعددة الصفحات مع الحفاظ على تكامل الموديل الأصلي.",
+"about-cap-static": "<strong>الحروف الثابتة من A إلى Y:</strong> تصنيف بالشبكة العصبية من إطار واحد مصغّر، مع أفضل ثلاثة احتمالات.",
+"about-cap-sent": "<strong>ست جمل بإشارات كاملة:</strong> تُكشف محليًا من نقاط MediaPipe (تقدير تقريبي بدون موديل).",
+"about-cap-track": "<strong>تتبع اليد ورسم الهيكل:</strong> 21 نقطة لكل إطار عبر MediaPipe.",
+"about-cap-stab": "<strong>تصفية الاستقرار:</strong> ثبات ثلاثة إطارات وحد للثقة وفترة انتظار، وكلها محفوظة من التنفيذ الأصلي.",
+"about-cap-limit": "<strong>الحد الحالي:</strong> التعرف على لغة الإشارة العربية غير متاح بعد، والمترجم المباشر يقرأ 24 حرفًا ثابتًا فقط، فالحرفان J و Z حرفا حركة.",
+"index-flask": "خادم Flask صغير يحمّل الموديل المدرَّب ويوفر <code>/api/predict</code> و <code>/api/batch_predict</code>، وهي نقاط النهاية الأصلية التي تناديها الواجهة الجديدة كما هي.",
+});
