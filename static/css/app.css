@@ -663,7 +663,10 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    /* The box is fitted to the stream's own shape in translator.js, so the
+       picture fills it exactly; contain means a mismatched camera is
+       letterboxed instead of losing its left and right edges. */
+    object-fit: contain;
 }
 /* The raw <video> stays hidden — the canvas draws (and mirrors) it together
    with the tracking overlay, keeping video and skeleton perfectly aligned. */
@@ -761,20 +764,19 @@ body.light-theme .camera-error.warning {
 .start-overlay p { margin: 0; font-size: 0.9rem; }
 
 .detection-badge {
-    position: absolute;
-    top: 14px;
-    left: 14px;
-    z-index: 6;
+    /* A readout strip under the camera. It used to float over the top-left of
+       the video and cover the hand the model was reading. */
+    margin-top: 12px;
     background: var(--glass-bg-strong);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
     border: 1px solid var(--glass-border);
     border-radius: var(--radius-md);
-    padding: 9px 16px;
+    padding: 10px 18px;
     display: flex;
     align-items: center;
-    gap: 12px;
+    justify-content: space-around;
+    gap: 18px;
 }
+.detection-badge .readout-cell { display: flex; align-items: baseline; gap: 10px; }
 .detection-badge .label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); }
 .detection-badge .value {
     font-family: var(--font-display);

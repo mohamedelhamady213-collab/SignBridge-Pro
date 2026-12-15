@@ -692,29 +692,55 @@ def batch_predict():
             }), 400
 
         images = data['images']
+        # The live camera loop uses this endpoint, so the recognition language
+        # has to be honoured here too. It used to be ignored, which is why
+        # switching to Arabic kept answering with ASL letters.
+        language = str(data.get('language') or request.args.get('language') or 'en').lower()
+        is_ar = language.startswith('ar')
+
+        if is_ar and not AR_RECOGNITION_ENABLED:
+            return jsonify({
+                'success': False,
+                'error': 'recognition_unavailable',
+                'message': 'Arabic sign recognition is not available yet.',
+                'model_loaded': False,
+                'language': 'ar'
+            })
+
         results = []
-
         for img_data in images:
-            result = predict_sign(img_data)
-            results.append(result)
+            results.append(predict_sign_ar(img_data) if is_ar else predict_sign(img_data))
 
-        # Get most common prediction
-        predictions = [r['prediction'] for r in results if r.get('success')]
+        # Most common answer across the buffered frames
+        predictions = [r['prediction'] for r in results
+                       if r.get('success') and r.get('prediction')]
         if predictions:
             from collections import Counter
             most_common = Counter(predictions).most_common(1)[0][0]
-            avg_confidence = np.mean([r['confidence'] for r in results if r.get('success')])
+            confidences = [r['confidence'] for r in results
+                           if r.get('success') and r.get('prediction') == most_common]
+            avg_confidence = float(np.mean(confidences)) if confidences else 0.0
         else:
-            most_common = '-'
-            avg_confidence = 0
+            most_common = None
+            avg_confidence = 0.0
 
-        return jsonify({
+        payload = {
             'success': True,
             'prediction': most_common,
-            'confidence': float(avg_confidence),
+            'confidence': avg_confidence,
             'frames_processed': len(images),
-            'all_results': results
-        })
+            'all_results': results,
+            'language': 'ar' if is_ar else 'en'
+        }
+        if is_ar:
+            # Arabic answers "not a letter" rather than guessing a letter, and
+            # the server's own wording travels with the batch result.
+            payload['recognized'] = most_common is not None
+            if most_common is None:
+                message = next((r.get('message') for r in results if r.get('message')), None)
+                if message:
+                    payload['message'] = message
+        return jsonify(payload)
 
     except Exception as e:
         return jsonify({

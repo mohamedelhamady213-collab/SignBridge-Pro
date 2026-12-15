@@ -84,12 +84,6 @@
                 <button class="btn btn-primary" id="retryCameraBtn" type="button" hidden>Try the camera again</button>
             </div>
 
-            <!-- Detection badge -->
-            <div class="detection-badge" aria-live="polite">
-                <div><div class="label" id="detectLabel">Detected letter</div><div class="value" id="detectionValue">-</div></div>
-                <div><div class="label">Confidence</div><div class="value" style="font-size:1.1rem" id="badgeConfidence">—</div></div>
-            </div>
-
             <!-- Camera controls -->
             <div class="camera-controls">
                 <button class="control-btn" id="flipBtn" title="Camera tips" aria-label="Camera tips">
@@ -102,6 +96,13 @@
                     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
                 </button>
             </div>
+        </div>
+
+        <!-- Detection readout: a strip under the camera, so it never covers the
+             picture the model is reading. -->
+        <div class="detection-badge" aria-live="polite">
+            <div class="readout-cell"><span class="label" id="detectLabel">Detected letter</span><span class="value" id="detectionValue">-</span></div>
+            <div class="readout-cell"><span class="label">Confidence</span><span class="value" id="badgeConfidence">—</span></div>
         </div>
 
         <!-- Permission guidance -->

@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', function () {
     /* ===== DOM ELEMENTS (IDs preserved from the original app) ===== */
     const els = {
         video: document.getElementById('inputVideo'),
+        cameraWrapper: document.getElementById('cameraWrapper'),
         canvas: document.getElementById('outputCanvas'),
         startBtn: document.getElementById('startBtn'),
         stopBtn: document.getElementById('stopBtn'),
@@ -85,7 +86,7 @@ document.addEventListener('DOMContentLoaded', function () {
         stableCount: 0,
         confidenceThreshold: 0.7,
         showSkeleton: true,
-        autoSpeak: false,
+        autoSpeak: true,   // on unless the user turns it off
         letterCooldown: 1500,
         isSpeaking: false,
         lastDetectedSentence: '',
@@ -106,6 +107,7 @@ document.addEventListener('DOMContentLoaded', function () {
         // 'letters' (model output) or 'phrase' (gesture card) — never mixed
         outputKind: 'letters',
         looping: false,
+        camAspect: null,   // width / height of the stream that is running
         backendConfirmed: false,   // a batch prediction has come back this session
         retryMode: 'camera',   // 'camera' | 'hands' — what the retry button restarts
         face: { running: false, faceVisible: false, marker: 'none', reason: '' }
@@ -116,7 +118,13 @@ document.addEventListener('DOMContentLoaded', function () {
     state.confidenceThreshold = savedSettings.confidenceThreshold;
     state.letterCooldown = savedSettings.letterCooldown;
     state.showSkeleton = savedSettings.showSkeleton;
-    state.autoSpeak = savedSettings.autoSpeak;
+    /* Speech is on unless the user turned it off. Older builds saved
+       autoSpeak:false as the default, so the app stayed silent even though the
+       page promises speech; autoSpeakUserSet records a real choice, and only
+       that overrides the default. */
+    state.autoSpeak = savedSettings.autoSpeakUserSet === true
+        ? savedSettings.autoSpeak !== false
+        : true;
 
     const RECOG_KEY = 'signbridge.pro.recogLang';
     try {
@@ -483,7 +491,13 @@ document.addEventListener('DOMContentLoaded', function () {
                frame that landed mid-request fell into the heuristic branch
                below, printed "local heuristics" and overwrote the model's
                letter with a finger-shape guess. */
-            if (state.mlBackend && state.modelLoaded) {
+            if (state.currentMode === 'sentences') {
+                /* Sentences mode reads whole gestures. The model branch below
+                   used to run in both modes, so Phrases kept producing
+                   letters. */
+                if (els.pipelineBadge) els.pipelineBadge.textContent = 'gesture';
+                handleSentenceDetection(detectSentence(landmarks));
+            } else if (state.mlBackend && state.modelLoaded) {
                 if (!state.isProcessing) {
                     const frame = captureFrame(landmarks);
                     if (frame) {
@@ -537,13 +551,22 @@ document.addEventListener('DOMContentLoaded', function () {
             const confidence = result.confidence;
             const top3 = result.all_results ? result.all_results[0]?.top3 || [] : [];
 
-            const detection = {
-                letter: letter,
-                confidence: confidence,
-                alternatives: top3.slice(1).map(t => ({ letter: t.letter, conf: t.confidence })),
-                type: 'letter'
-            };
-            handleDetection(detection);
+            if (!letter) {
+                /* Arabic says "not a letter" instead of guessing; show that
+                   rather than appending an empty detection. */
+                updateUI('-', 0, []);
+                if (els.detectionValue) els.detectionValue.textContent = '-';
+                if (els.badgeConfidence) els.badgeConfidence.textContent = '—';
+                if (els.pipelineBadge) els.pipelineBadge.textContent = 'not a letter';
+            } else {
+                const detection = {
+                    letter: letter,
+                    confidence: confidence,
+                    alternatives: top3.slice(1).map(t => ({ letter: t.letter, conf: t.confidence })),
+                    type: 'letter'
+                };
+                handleDetection(detection);
+            }
         } else if (result && languageUnavailable(result)) {
             state.arabicAvailable = false;
             applyRecogLang();
@@ -859,9 +882,13 @@ document.addEventListener('DOMContentLoaded', function () {
     /* ===== SPEECH ===== */
     function speakLetter(letter) {
         if (!('speechSynthesis' in window)) return;
-        const utterance = new SpeechSynthesisUtterance(letter === ' ' ? 'space' : letter);
-        utterance.rate = 1.2;
-        speechSynthesis.speak(utterance);
+        /* The spoken word follows the recognition language: an Arabic letter
+           read by an English voice was one of the "Arabic is not right"
+           symptoms. */
+        const spoken = letter === ' '
+            ? (state.recogLang === 'ar' ? 'مسافة' : 'space')
+            : letter;
+        SB.speak(spoken, { rate: Store.get('settings').speechRate, lang: speechLang() });
     }
 
     /* ===== HISTORY ===== */
@@ -975,7 +1002,39 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    /* The camera box takes the shape of the picture that actually arrives and
+       never grows taller than the viewport allows. Before this the box was
+       locked to 4:3 and the video was object-fit:cover, so a 16:9 webcam lost
+       its left and right edges and the bottom of the page fell off a laptop
+       screen. */
+    function fitCameraWrapper() {
+        const wrap = els.cameraWrapper;
+        if (!wrap || !wrap.parentElement) return;
+        const ar = state.camAspect || 4 / 3;
+        const availW = wrap.parentElement.clientWidth || wrap.clientWidth;
+        const maxH = Math.min(Math.round(window.innerHeight * 0.58), 560);
+        let w = availW;
+        let h = w / ar;
+        if (h > maxH) { h = maxH; w = h * ar; }
+        wrap.style.width = Math.round(w) + 'px';
+        wrap.style.height = Math.round(h) + 'px';
+        wrap.style.marginInline = 'auto';
+    }
+
+    /* Chrome only allows speech after a real user gesture in the page. The
+       Start Camera click is one, so the engine is primed there and every
+       later letter is spoken instead of being dropped as "not-allowed". */
+    function unlockSpeech() {
+        if (!('speechSynthesis' in window)) return;
+        try {
+            const primer = new SpeechSynthesisUtterance(' ');
+            primer.volume = 0;
+            speechSynthesis.speak(primer);
+        } catch (e) { /* nothing to unlock */ }
+    }
+
     async function startCamera() {
+        unlockSpeech();
         clearCameraNotice();
         setRetryLabel('camera');
         if (els.loadingOverlay) {
@@ -988,7 +1047,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             const stream = await withTimeout(
                 navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+                    video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
                     audio: false
                 }),
                 CAMERA_TIMEOUT_MS, 'timeout');
@@ -1004,6 +1063,10 @@ document.addEventListener('DOMContentLoaded', function () {
             } catch (e) { /* keep going: waitForVideoFrames reports the real state */ }
             await waitForVideoFrames(els.video, FIRST_FRAME_TIMEOUT_MS);
 
+            state.camAspect = (els.video.videoWidth && els.video.videoHeight)
+                ? els.video.videoWidth / els.video.videoHeight
+                : (state.camAspect || 4 / 3);
+            fitCameraWrapper();
             els.startOverlay.classList.add('hidden');
             state.isRunning = true;
             els.startBtn.disabled = true;
@@ -1430,6 +1493,7 @@ document.addEventListener('DOMContentLoaded', function () {
             els.autoSpeakToggle.classList.toggle('active', state.autoSpeak);
             els.autoSpeakToggle.setAttribute('aria-checked', state.autoSpeak);
             persistSettings();
+            Store.update('settings', { autoSpeakUserSet: true });
             SB.toast(state.autoSpeak ? 'Auto-speak enabled' : 'Auto-speak disabled', 'success', 1800);
         });
 
@@ -1450,6 +1514,8 @@ document.addEventListener('DOMContentLoaded', function () {
             autoSpeak: state.autoSpeak
         });
     }
+
+    window.addEventListener('resize', () => { if (state.isRunning) fitCameraWrapper(); });
 
     /* cleanup when leaving the page */
     window.addEventListener('pagehide', () => {
