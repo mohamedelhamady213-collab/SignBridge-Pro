@@ -106,6 +106,7 @@ document.addEventListener('DOMContentLoaded', function () {
         // 'letters' (model output) or 'phrase' (gesture card) — never mixed
         outputKind: 'letters',
         looping: false,
+        backendConfirmed: false,   // a batch prediction has come back this session
         retryMode: 'camera',   // 'camera' | 'hands' — what the retry button restarts
         face: { running: false, faceVisible: false, marker: 'none', reason: '' }
     };
@@ -234,6 +235,13 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         } catch (error) {
             console.warn('Backend not available:', error);
+            if (state.backendConfirmed) {
+                /* A real prediction already came back on this page, so the
+                   model is up. The status probe is the thing that is wrong;
+                   ask again later instead of downgrading the pipeline. */
+                setTimeout(() => checkBackendStatus(1), 8000);
+                return;
+            }
             if (attempt < 4) {
                 if (els.loadingText) els.loadingText.textContent = 'Waking the server… this can take up to a minute.';
                 setTimeout(() => checkBackendStatus(attempt + 1), 3000);
@@ -487,7 +495,9 @@ document.addEventListener('DOMContentLoaded', function () {
             /* The model endpoint answered, so the backend is up whatever
                /api/status said while the free instance was still cold. Without
                this the page finished a real round trip and then quietly went
-               back to the local finger heuristics. */
+               back to the local finger heuristics. backendConfirmed keeps the
+               late status failure below from undoing it. */
+            state.backendConfirmed = true;
             state.mlBackend = true;
             state.modelLoaded = true;
             const letter = result.prediction;
