@@ -1126,3 +1126,12 @@ window.SB_AR = Object.assign(window.SB_AR || {}, {
 "Play": "تشغيل",
 "verified image pending": "الصورة الموثّقة قيد الإعداد",
 });
+
+
+/* ---------- last composed labels ---------- */
+window.SB_AR = Object.assign(window.SB_AR || {}, {
+"· Motion letter": "· حرف حركة",
+"Motion letter": "حرف حركة",
+"The thumb of a fist shakes side to side.": "إبهام القبضة يهتز يمينًا ويسارًا.",
+"Explored ✓ ·": "تم استكشافه ✓ ·",
+});

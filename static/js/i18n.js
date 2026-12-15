@@ -13,7 +13,7 @@
     const STORAGE_KEY = 'signbridge.pro.lang';
     const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
     const SKIP_TAGS = { SCRIPT: 1, STYLE: 1, CODE: 1, PRE: 1, KBD: 1, TEXTAREA: 0 };
-    const SKIP_SELECTOR = '[data-no-i18n], .sign-tile, .letter-tile, .prediction-main, .asl-glyph';
+    const SKIP_SELECTOR = '[data-no-i18n], .letter-tile, .prediction-main, .asl-glyph';
 
     const norm = (s) => s.replace(/\s+/g, ' ').trim();
 

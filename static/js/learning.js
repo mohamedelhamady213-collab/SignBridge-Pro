@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     ${SB.favButtonHTML('letter', L)}
                     <div class="sign-tile"><img src="${Data.IMG}asl_${L}.png" alt="ASL handshape for letter ${L}" loading="lazy" data-letter="${L}"></div>
                     <div class="card-letter">${L}</div>
-                    <p class="card-name">${s.name}${s.movement ? ' · movement' : ''}</p>
+                    <p class="card-name"><span>${s.name}</span>${s.movement ? ' <span class="card-name-extra">· Motion letter</span>' : ''}</p>
                     ${s.movement ? '<span class="motion-badge">Motion · not recognised by camera</span>' : ''}
                 </div>`;
             }).join('');
@@ -262,7 +262,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const b = document.createElement('button');
             b.className = 'chip';
             b.dataset.cat = c;
-            b.textContent = `${c} · ${Data.PHRASES.filter(p => p.cat === c).length}`;
+            b.innerHTML = `<span>${c}</span> · ${Data.PHRASES.filter(p => p.cat === c).length}`;
             chips.appendChild(b);
         });
         chips.querySelectorAll('.chip').forEach(chip => {
