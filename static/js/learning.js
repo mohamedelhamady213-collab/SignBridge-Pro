@@ -64,7 +64,11 @@ document.addEventListener('DOMContentLoaded', function () {
             const s = Data.SIGNS[L];
             if (!s) return;
             Store.markAlphabetViewed(L);
-            document.getElementById('detailLetterTitle').textContent = `Letter ${L} — ${s.name}`;
+            const isAr = !!(window.SB && SB.i18n && SB.i18n.lang === 'ar');
+            const tName = SB.i18n ? SB.i18n.t(s.name, s.name) : s.name;
+            document.getElementById('detailLetterTitle').textContent = isAr
+                ? `الحرف ${L} — ${tName}`
+                : `Letter ${L} — ${s.name}`;
             document.getElementById('detailLetterName').textContent = s.desc;
             document.getElementById('detailPositioning').textContent = s.positioning;
             document.getElementById('detailInstructions').innerHTML =
@@ -212,7 +216,7 @@ document.addEventListener('DOMContentLoaded', function () {
         Store.markNumberViewed(n);
         SB.openModal(`
             <div class="modal-header">
-                <h3 class="modal-title">${SB.icon('trending')} Number ${n} — ${d.name}</h3>
+                <h3 class="modal-title">${SB.icon('trending')} ${(window.SB && SB.i18n && SB.i18n.lang === 'ar') ? `الرقم ${n} — ${SB.i18n.t(d.name, d.name)}` : `Number ${n} — ${d.name}`}</h3>
                 <button class="btn-close" data-close aria-label="Close">&times;</button>
             </div>
             <div class="modal-body">

@@ -1093,3 +1093,16 @@ window.SB_AR_HTML = Object.assign(window.SB_AR_HTML || {}, {
 "about-cap-limit": "<strong>الحد الحالي:</strong> التعرف على لغة الإشارة العربية غير متاح بعد، والمترجم المباشر يقرأ 24 حرفًا ثابتًا فقط، فالحرفان J و Z حرفا حركة.",
 "index-flask": "خادم Flask صغير يحمّل الموديل المدرَّب ويوفر <code>/api/predict</code> و <code>/api/batch_predict</code>، وهي نقاط النهاية الأصلية التي تناديها الواجهة الجديدة كما هي.",
 });
+
+
+/* ---------- small runtime labels ---------- */
+window.SB_AR = Object.assign(window.SB_AR || {}, {
+"verified image pending": "الصورة الموثّقة قيد الإعداد",
+"buffering": "تجميع الإطارات",
+"predicting…": "جارٍ التوقع…",
+"no hand": "لا توجد يد",
+"local heuristics": "كشف محلي تقريبي",
+"Hear count": "اسمع العد",
+"Removed from favorites": "أُزيلت من المفضلة",
+"Saved to favorites ★": "تم الحفظ في المفضلة ★",
+});
