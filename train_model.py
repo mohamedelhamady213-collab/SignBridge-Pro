@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
 """
-SignBridge Pro - Model Training
-Trains CNN model on Sign Language MNIST dataset
+SignBridge Pro - Model Training (SUPERSEDED)
+
+SUPERSEDED: this trains the old 28x28 CNN on Sign Language MNIST. The app does not
+load that model any more. The weights that serve today come from
+train_asl_mnv3_128.py (MobileNetV3-small, 128x128, ASL Alphabet + real hand photos).
+Running this script produces a 28x28 model that the current preprocessing and the
+128x128 input contract in app.py do not match, so it will not reproduce the app.
+Kept for history only.
 """
 
 import os

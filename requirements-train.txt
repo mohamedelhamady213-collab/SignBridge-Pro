@@ -1,6 +1,17 @@
-# Training-only requirements (not needed to run the app)
--r requirements.txt
-tensorflow==2.15.0
-pandas==2.0.3
-scikit-learn==1.3.0
-matplotlib==3.7.2
+# Training-only requirements (not needed to run the app).
+# These reproduce the shipped English model, train_asl_mnv3_128.py:
+# torch/torchvision for training, the rest for the ONNX -> TFLite export.
+# CPU wheels are fine (pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu).
+torch
+torchvision
+numpy
+pillow
+
+# export step
+tensorflow
+tf_keras
+onnx
+onnx2tf
+onnx_graphsurgeon
+sng4onnx
+ai_edge_litert
