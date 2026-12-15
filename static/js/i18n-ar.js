@@ -1135,3 +1135,23 @@ window.SB_AR = Object.assign(window.SB_AR || {}, {
 "The thumb of a fist shakes side to side.": "إبهام القبضة يهتز يمينًا ويسارًا.",
 "Explored ✓ ·": "تم استكشافه ✓ ·",
 });
+
+/* ---------- loading state, speech control and mode separation ---------- */
+window.SB_AR = Object.assign(window.SB_AR || {}, {
+"Waking the server…": "جارٍ إيقاظ السيرفر…",
+"The first load after a quiet period can take up to a minute. The page is not frozen, it is retrying by itself.": "أول تحميل بعد فترة سكون ممكن ياخد لحد دقيقة. الصفحة مش واقفة، هي بتعيد المحاولة لوحدها.",
+"Try again": "حاول مرة أخرى",
+"Ready": "جاهز",
+"Letters Mode": "وضع الحروف",
+"Phrases Mode": "وضع العبارات",
+"Model · one letter at a time": "الموديل · حرف واحد في المرة",
+"Gesture cards · whole phrase": "بطاقات الإيماءات · عبارة كاملة",
+"Detected letter": "حرف مكتشف",
+"Detected phrase": "عبارة مكتشفة",
+"Letter translation": "ترجمة الحروف",
+"Phrase translation": "ترجمة العبارة",
+"Phrase cards": "بطاقات العبارات",
+"Stop speaking": "إيقاف النطق",
+"Nothing to speak yet": "لا يوجد ما يُنطق بعد",
+"Waking the server… this can take up to a minute.": "جارٍ إيقاظ السيرفر… قد يستغرق ذلك حتى دقيقة.",
+});

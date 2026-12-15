@@ -11,10 +11,26 @@
     <link rel="stylesheet" href="/static/css/design-system.css">
     <link rel="stylesheet" href="/static/css/app.css">
     <link rel="stylesheet" href="/static/css/rtl.css">
+    <link rel="stylesheet" href="/static/css/boot.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
     {% block head %}{% endblock %}
 </head>
 <body data-page="{{ page_id }}">
+<div class="boot-overlay" id="bootOverlay" role="status" aria-live="polite">
+    <div class="boot-card">
+        <div class="boot-logo" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M24 4 L30 18 L46 18 L34 28 L38 44 L24 34 L10 44 L14 28 L2 18 L18 18 Z" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="24" cy="24" r="4" fill="currentColor"/>
+            </svg>
+        </div>
+        <h2>SignBridge Pro</h2>
+        <div class="boot-bar"><span id="bootBar"></span></div>
+        <p class="boot-status" id="bootStatus">Waking the server…</p>
+        <p class="boot-note">The first load after a quiet period can take up to a minute. The page is not frozen, it is retrying by itself.</p>
+        <button type="button" class="btn btn-primary btn-sm" id="bootRetry" hidden>Try again</button>
+    </div>
+</div>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
 
 <!-- ===== Full-screen background video ===== -->
@@ -121,6 +137,7 @@
 
 <div class="toast-container" id="toastContainer"></div>
 
+<script src="/static/js/boot.js"></script>
 <script src="/static/js/icons.js"></script>
 <script src="/static/js/data.js"></script>
 <script src="/static/js/store.js"></script>

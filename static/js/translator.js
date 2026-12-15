@@ -53,7 +53,9 @@ document.addEventListener('DOMContentLoaded', function () {
         resetSettings: document.getElementById('resetSettings'),
         recogSwitch: document.getElementById('recogSwitch'),
         recogNote: document.getElementById('recogNote'),
-        recogStatus: document.getElementById('recogStatus')
+        recogStatus: document.getElementById('recogStatus'),
+        detectLabel: document.getElementById('detectLabel'),
+        translationTitle: document.getElementById('translationTitle')
     };
 
     if (!els.video || !els.canvas) {
@@ -92,7 +94,9 @@ document.addEventListener('DOMContentLoaded', function () {
         // The Arabic model is being added by the model task; until the server
         // reports it, Arabic is offered but clearly marked unavailable.
         recogLang: 'en',
-        arabicAvailable: null
+        arabicAvailable: null,
+        // 'letters' (model output) or 'phrase' (gesture card) — never mixed
+        outputKind: 'letters'
     };
 
     /* Restore persisted settings (same knobs, now saved across visits) */
@@ -166,12 +170,43 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    function speechLang() {
+        return state.recogLang === 'ar' ? 'ar-EG' : 'en-US';
+    }
+
+    function markSpeaking(on) {
+        if (!els.speakBtn) return;
+        els.speakBtn.classList.toggle('speaking', !!on);
+        els.speakBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        els.speakBtn.setAttribute('aria-label', on ? 'Stop speaking' : 'Speak translation');
+        els.speakBtn.setAttribute('title', on ? 'Stop speaking' : 'Speak translation');
+    }
+
     function speakText(text) {
-        SB.speak(text, { rate: Store.get('settings').speechRate, onend: () => { state.isSpeaking = false; } });
+        if (!text) return;
+        state.isSpeaking = true;
+        markSpeaking(true);
+        SB.speak(text, {
+            rate: Store.get('settings').speechRate,
+            lang: speechLang(),
+            onend: () => { state.isSpeaking = false; markSpeaking(false); }
+        });
+    }
+
+    function stopSpeaking() {
+        SB.stopSpeaking();
+        state.isSpeaking = false;
+        markSpeaking(false);
+    }
+
+    function toggleSpeak() {
+        if (state.isSpeaking) { stopSpeaking(); return; }
+        if (!state.currentWord.trim()) { SB.toast('Nothing to speak yet', 'warning'); return; }
+        speakText(state.currentWord);
     }
 
     /* ===== BACKEND STATUS ===== */
-    async function checkBackendStatus() {
+    async function checkBackendStatus(attempt = 1) {
         try {
             const response = await fetch(`${state.apiUrl}/api/status`);
             const data = await response.json();
@@ -187,6 +222,11 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         } catch (error) {
             console.warn('Backend not available:', error);
+            if (attempt < 4) {
+                if (els.loadingText) els.loadingText.textContent = 'Waking the server… this can take up to a minute.';
+                setTimeout(() => checkBackendStatus(attempt + 1), 3000);
+                return;
+            }
             state.mlBackend = false;
             state.modelLoaded = false;
             SB.toast('⚠️ Backend not available — using local heuristic detection.', 'warning', 5000);
@@ -545,6 +585,8 @@ document.addEventListener('DOMContentLoaded', function () {
             else { state.stableCount = 1; state.lastDetectedSentence = id; }
 
             if (state.stableCount >= 3 && confidence > 0.75) {
+                if (state.outputKind !== 'phrase') state.currentWord = '';
+                setOutputKind('phrase');
                 state.currentWord = text;
                 updateTranslation();
                 selectSentenceById(id, true);
@@ -567,6 +609,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function addLetter(letter) {
         if (letter === 'space') letter = ' ';
+        if (state.outputKind !== 'letters') { state.currentWord = ''; setOutputKind('letters'); }
         state.currentWord += letter;
         state.detectedLetters.push({ letter: letter, time: Date.now() });
         updateTranslation();
@@ -580,6 +623,13 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         if (state.autoSpeak && !state.isSpeaking) speakLetter(letter);
         SB.toast(`Detected: ${letter === ' ' ? 'space' : letter}`, 'success', 1800);
+    }
+
+    function setOutputKind(kind) {
+        if (state.outputKind === kind) return;
+        state.outputKind = kind;
+        if (els.detectLabel) els.detectLabel.textContent = kind === 'phrase' ? 'Detected phrase' : 'Detected letter';
+        if (els.translationTitle) els.translationTitle.textContent = kind === 'phrase' ? 'Phrase translation' : 'Letter translation';
     }
 
     function updateTranslation() {
@@ -723,6 +773,8 @@ document.addEventListener('DOMContentLoaded', function () {
     function selectSentenceById(id, silent) {
         const sentence = Data.SENTENCES.find(s => s.id === id);
         if (!sentence) return;
+        if (state.outputKind !== 'phrase') state.currentWord = '';
+        setOutputKind('phrase');
         state.currentWord = sentence.text;
         updateTranslation();
         document.querySelectorAll('#sentencesGrid [data-id]').forEach(card => {
@@ -746,6 +798,8 @@ document.addEventListener('DOMContentLoaded', function () {
             els.modeIndicator.innerHTML = `<span class="dot"></span> ${mode === 'letters' ? 'Letters' : 'Sentences'} mode`;
         }
         if (els.sentencesSection) els.sentencesSection.style.display = mode === 'sentences' ? '' : 'none';
+        setOutputKind(mode === 'sentences' ? 'phrase' : 'letters');
+        if (mode === 'letters') state.currentWord = '';
         state.lastLetter = '';
         state.lastDetectedSentence = '';
         state.stableCount = 0;
@@ -874,10 +928,7 @@ document.addEventListener('DOMContentLoaded', function () {
             SB.toast('Saved to Translation History', 'success');
         });
 
-        document.getElementById('speakBtn')?.addEventListener('click', () => {
-            if (!state.currentWord) { SB.toast('Nothing to speak', 'warning'); return; }
-            speakText(state.currentWord);
-        });
+        document.getElementById('speakBtn')?.addEventListener('click', toggleSpeak);
 
         document.getElementById('speakAllBtn')?.addEventListener('click', () => {
             if (!state.currentWord) { SB.toast('Nothing to speak', 'warning'); return; }

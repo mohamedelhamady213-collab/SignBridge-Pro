@@ -24,11 +24,11 @@
 <div class="mode-switcher fade-in">
     <button class="mode-btn active" id="modeLetters" aria-pressed="true">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
-        <span>Letters Mode</span>
+        <span class="mode-btn-body"><span class="mode-btn-title">Letters Mode</span><span class="mode-btn-sub">Model · one letter at a time</span></span>
     </button>
     <button class="mode-btn" id="modeSentences" aria-pressed="false">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        <span>Sentences Mode</span>
+        <span class="mode-btn-body"><span class="mode-btn-title">Phrases Mode</span><span class="mode-btn-sub">Gesture cards · whole phrase</span></span>
     </button>
 </div>
 
@@ -77,7 +77,7 @@
 
             <!-- Detection badge -->
             <div class="detection-badge" aria-live="polite">
-                <div><div class="label">Detected Sign</div><div class="value" id="detectionValue">-</div></div>
+                <div><div class="label" id="detectLabel">Detected letter</div><div class="value" id="detectionValue">-</div></div>
                 <div><div class="label">Confidence</div><div class="value" style="font-size:1.1rem" id="badgeConfidence">—</div></div>
             </div>
 
@@ -142,11 +142,11 @@
             <div class="card-header">
                 <h3 class="card-title">
                     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-                    Translation
+                    <span id="translationTitle">Letter translation</span>
                 </h3>
                 <div style="display:flex; gap:6px;">
                     <button class="icon-btn" id="copyBtn" title="Copy translation" aria-label="Copy translation"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
-                    <button class="icon-btn" id="speakBtn" title="Speak translation" aria-label="Speak translation"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></button>
+                    <button class="icon-btn speak-btn" id="speakBtn" title="Speak translation" aria-label="Speak translation" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></button>
                     <button class="icon-btn" id="saveBtn" title="Save to history" aria-label="Save to history"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></button>
                     <button class="icon-btn" id="clearBtn" title="Clear translation" aria-label="Clear translation"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
                 </div>
@@ -167,7 +167,7 @@
 <div class="section-block" id="sentencesSection" style="display:none; margin-top:26px">
     <div class="page-header" style="margin-bottom:16px">
         <div>
-            <h2 style="font-size:1.2rem; margin:0">Common Sentences</h2>
+            <h2 style="font-size:1.2rem; margin:0">Phrase cards</h2>
             <p class="page-desc" style="font-size:0.85rem">In sentences mode, whole gestures map to common phrases — or click a card to insert it directly.</p>
         </div>
     </div>

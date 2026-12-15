@@ -148,14 +148,30 @@
         const settings = Store.get('settings');
         u.rate = opts.rate || parseFloat(settings.speechRate) || 0.9;
         u.pitch = 1; u.volume = 1;
-        const preferred = voices.find(v => v.name === settings.speechVoice) ||
-            voices.find(v => v.name.includes('Google US English')) ||
-            voices.find(v => v.lang === 'en-US') || voices[0];
+        const wantLang = opts.lang || null;
+        let preferred = null;
+        if (wantLang) {
+            const prefix = wantLang.split('-')[0].toLowerCase();
+            preferred = voices.find(v => (v.lang || '').toLowerCase().startsWith(prefix)) || null;
+            u.lang = wantLang;
+        }
+        if (!preferred) {
+            preferred = voices.find(v => v.name === settings.speechVoice) ||
+                voices.find(v => v.name.includes('Google US English')) ||
+                voices.find(v => v.lang === 'en-US') || voices[0];
+        }
         if (preferred) u.voice = preferred;
         if (typeof opts.onend === 'function') u.onend = opts.onend;
         if (typeof opts.onstart === 'function') u.onstart = opts.onstart;
         synth.speak(u);
+        // Chrome pauses long utterances unless it is nudged after start.
+        try { setTimeout(() => { if (synth.speaking) synth.resume(); }, 220); } catch (e) { /* ignore */ }
         return u;
+    };
+
+    SB.stopSpeaking = function () {
+        if (!synth) return;
+        try { synth.cancel(); } catch (e) { /* ignore */ }
     };
     SB.stopSpeaking = function () { if (synth) synth.cancel(); };
     SB.getVoices = () => voices;
