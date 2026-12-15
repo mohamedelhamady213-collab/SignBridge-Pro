@@ -1,0 +1,30 @@
+name: keep-alive
+
+# Render's free plan spins an idle instance down after ~15 minutes and the next
+# request waits ~50s for it to boot. Pinging the health endpoint every 10
+# minutes keeps the free instance warm so visitors get the page immediately.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the live app
+        run: |
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 https://signbridge-pro.onrender.com/api/health || echo 000)
+            echo "attempt $i -> HTTP $code"
+            if [ "$code" = "200" ]; then
+              echo "healthy"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "health check failed"
+          exit 1
