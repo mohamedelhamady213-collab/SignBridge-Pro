@@ -4,15 +4,23 @@ Real-time ASL letter recognition in the browser: a Flask app serving a full web 
 (landing page, translator, learning center, alphabet, phrases, help) with a trained
 CNN behind the camera.
 
-The recognition model is trained on the public **Sign Language MNIST** dataset and
-ships with the app (`models/asl_model.tflite`, 573 KB). Held-out accuracy on the
-official 7,172-image test split: **98.93%** top-1, measured against these weights on
-2026-12-15.
+The recognition model ships with the app (`models/asl_model.tflite`, 1.7 MB). It is a
+TFLite CNN trained on the public **Sign Language MNIST** dataset mixed with 425 real
+hand photographs, and it takes 28×28 grayscale hand tiles.
 
-That figure describes the dataset, not a webcam. Sign Language MNIST images are
-pre-cropped 28×28 grayscale hand tiles, while a camera delivers a whole scene, so
-accuracy on real photographs is much lower. The translator now crops to the detected
-hand before sending a frame, which closes part of that gap and not all of it.
+Measured on 2026-12-15 against these weights:
+
+| Test | Top-1 |
+| --- | --- |
+| Official Sign Language MNIST test split (7,172 images) | **98.77%** |
+| 131 real photographs it never trained on, hand cropped and square-padded | **51.1%** |
+| The same photographs as whole camera frames | **32.8%** |
+
+Read those together. The dataset figure describes 28×28 tiles of a hand that already
+fills the frame; a camera delivers a whole scene, and accuracy on real photographs is
+much lower. The translator crops to the detected hand and square-pads that crop before
+sending a frame, which is the middle row, not the first. Do not quote 98.77% as
+camera accuracy.
 
 It recognises the **24 static ASL letters**. J and Z are motion letters and are not
 recognised by a single-frame model — the UI marks them as motion signs.

@@ -196,6 +196,9 @@ ar_label_mapping = None
 MODEL_PATHS = [
     'models/asl_model.tflite',
 ]
+# What /api/status tells the page it is serving. One constant, so the two places
+# that describe the English model cannot drift apart.
+MODEL_DESCRIPTION = 'TFLite CNN · 28x28 grayscale · Sign Language MNIST + 425 real hand photos · 24 letters'
 AR_MODEL_PATHS = [
     'models/ar_model.tflite',
 ]
@@ -612,12 +615,12 @@ def status():
     return jsonify({
         'status': 'online',
         'model_loaded': model is not None,
-        'model_type': 'TFLite CNN (Sign Language MNIST)' if model else 'none',
+        'model_type': MODEL_DESCRIPTION if model else 'none',
         'language': 'en',
         'languages': {
             'en': {
                 'model_loaded': model is not None,
-                'model_type': 'TFLite CNN (Sign Language MNIST)',
+                'model_type': MODEL_DESCRIPTION,
                 'classes': classes
             },
             'ar': {

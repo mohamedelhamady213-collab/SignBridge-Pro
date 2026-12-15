@@ -242,9 +242,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 setTimeout(() => checkBackendStatus(1), 8000);
                 return;
             }
-            if (attempt < 4) {
+            /* A free Render instance can take ~50s to wake. Four tries was
+               about twelve seconds, which is exactly when the page gave up and
+               dropped to the local heuristics before the first prediction. */
+            if (attempt < 12) {
                 if (els.loadingText) els.loadingText.textContent = 'Waking the server… this can take up to a minute.';
-                setTimeout(() => checkBackendStatus(attempt + 1), 3000);
+                setTimeout(() => checkBackendStatus(attempt + 1), 4000);
                 return;
             }
             state.mlBackend = false;
