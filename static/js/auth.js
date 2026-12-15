@@ -41,24 +41,28 @@ document.addEventListener('DOMContentLoaded', function () {
             btn.textContent = 'Signing in…';
             await new Promise(r => setTimeout(r, 700)); // simulated network delay for the demo experience
 
-            const account = Store.findAccount(email.value.trim());
-            if (!account) {
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email.value.trim(), password: pw.value })
+                });
+                const data = await res.json();
                 btn.classList.remove('is-loading');
                 btn.textContent = 'Sign In';
-                SB.toast('No local account found for this email. Try registering first, or continue as guest.', 'warning', 4200);
-                return;
-            }
-            if (account.password && account.password !== pw.value) {
+                if (!data.ok) {
+                    SB.toast('Email or password is incorrect.', 'error', 3600);
+                    return;
+                }
+                Store.login({ name: data.user.name, email: data.user.email });
+                btn.textContent = 'Signed in ✓';
+                SB.toast(`Welcome back, ${data.user.name.split(' ')[0]}!`, 'success');
+                const next = new URLSearchParams(window.location.search).get('next') || '/dashboard';
+                setTimeout(() => window.location.href = next, 500);
+            } catch (err) {
                 btn.classList.remove('is-loading');
                 btn.textContent = 'Sign In';
-                SB.toast('Incorrect password for this local account.', 'error', 3600);
-                return;
+                SB.toast('Could not reach the server. Try again.', 'error', 3600);
             }
-            Store.login({ name: account.name, email: account.email });
-            btn.classList.remove('is-loading');
-            btn.textContent = 'Signed in ✓';
-            SB.toast(`Welcome back, ${account.name.split(' ')[0]}!`, 'success');
-            setTimeout(() => window.location.href = '/dashboard', 700);
         });
     }
 
@@ -101,7 +105,17 @@ document.addEventListener('DOMContentLoaded', function () {
             btn.textContent = 'Creating account…';
             await new Promise(r => setTimeout(r, 700));
 
-            const res = Store.register(name.value.trim(), email.value.trim(), pw.value);
+            let res;
+            try {
+                const r = await fetch('/api/auth/register', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: name.value.trim(), email: email.value.trim(), password: pw.value })
+                });
+                const data = await r.json();
+                res = data.ok ? { ok: true, account: data.user } : { ok: false, error: 'Could not create the account. Check the details and try again.' };
+            } catch (e) {
+                res = { ok: false, error: 'Could not reach the server. Try again.' };
+            }
             btn.classList.remove('is-loading');
             if (!res.ok) {
                 btn.textContent = 'Create Account';

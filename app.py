@@ -4,13 +4,16 @@ SignBridge Pro - ML Backend
 Flask server with trained ASL model
 """
 
-from flask import Flask, request, jsonify, render_template, send_from_directory
+from flask import Flask, request, jsonify, render_template, send_from_directory, session, redirect, url_for
+from werkzeug.security import generate_password_hash, check_password_hash
 from flask_cors import CORS
 import os
 import json
 import base64
 import io
 import threading
+import sqlite3
+import secrets
 import numpy as np
 from datetime import datetime
 from pathlib import Path
@@ -27,7 +30,53 @@ except ImportError:  # pragma: no cover
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
 
 app = Flask(__name__, static_folder='static', template_folder='templates')
+app.secret_key = os.environ.get('SECRET_KEY') or secrets.token_hex(32)
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax',
+                  SESSION_COOKIE_SECURE=os.environ.get('FLASK_ENV') == 'production')
 CORS(app)
+
+# ---- accounts ----
+# SQLite by default. On Render's free tier the filesystem is ephemeral, so accounts
+# live for as long as the container does unless DATABASE_URL points at a managed
+# database. Local runs keep the file on disk, so accounts survive restarts there.
+DB_PATH = os.environ.get('SIGNBRIDGE_DB', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'signbridge.db'))
+
+
+def _db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    with _db() as conn:
+        conn.execute('''CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            password_hash TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )''')
+
+
+def current_user():
+    uid = session.get('uid')
+    if not uid:
+        return None
+    with _db() as conn:
+        row = conn.execute('SELECT id, name, email FROM users WHERE id = ?', (uid,)).fetchone()
+    return dict(row) if row else None
+
+
+def login_required(view):
+    from functools import wraps
+
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not session.get('uid'):
+            return redirect(url_for('login_page', next=request.path))
+        return view(*args, **kwargs)
+    return wrapped
 
 # Global model variable
 model = None
@@ -309,6 +358,53 @@ def send_static(path):
     """Serve static files"""
     return send_from_directory('static', path)
 
+@app.route('/api/auth/register', methods=['POST'])
+def auth_register():
+    data = request.get_json(silent=True) or request.form
+    name = (data.get('name') or '').strip()
+    email = (data.get('email') or '').strip().lower()
+    password = data.get('password') or ''
+    if len(name) < 2 or '@' not in email or len(password) < 8:
+        return jsonify({'ok': False, 'error': 'invalid_input'}), 400
+    with _db() as conn:
+        exists = conn.execute('SELECT 1 FROM users WHERE email = ?', (email,)).fetchone()
+        if exists:
+            # same shape as any other failure: never reveal whether the email exists
+            return jsonify({'ok': False, 'error': 'could_not_create'}), 400
+        cur = conn.execute('INSERT INTO users (name, email, password_hash, created_at) VALUES (?,?,?,?)',
+                           (name, email, generate_password_hash(password), datetime.now().isoformat()))
+        uid = cur.lastrowid
+    session.clear()
+    session['uid'] = uid
+    return jsonify({'ok': True, 'user': {'id': uid, 'name': name, 'email': email}})
+
+
+@app.route('/api/auth/login', methods=['POST'])
+def auth_login():
+    data = request.get_json(silent=True) or request.form
+    email = (data.get('email') or '').strip().lower()
+    password = data.get('password') or ''
+    with _db() as conn:
+        row = conn.execute('SELECT id, name, email, password_hash FROM users WHERE email = ?', (email,)).fetchone()
+    if not row or not check_password_hash(row['password_hash'], password):
+        return jsonify({'ok': False, 'error': 'invalid_credentials'}), 401
+    session.clear()
+    session['uid'] = row['id']
+    return jsonify({'ok': True, 'user': {'id': row['id'], 'name': row['name'], 'email': row['email']}})
+
+
+@app.route('/api/auth/logout', methods=['POST'])
+def auth_logout():
+    session.clear()
+    return jsonify({'ok': True})
+
+
+@app.route('/api/auth/me')
+def auth_me():
+    user = current_user()
+    return jsonify({'ok': True, 'user': user})
+
+
 @app.route('/api/status')
 def status():
     """API status"""
@@ -466,18 +562,22 @@ def forgot_password_page():
     return _page('pages/forgot_password.html', 'forgot-password')
 
 @app.route('/dashboard')
+@login_required
 def dashboard_page():
     return _page('pages/dashboard.html', 'dashboard')
 
 @app.route('/translator')
+@login_required
 def translator_page():
     return _page('pages/translator.html', 'translator')
 
 @app.route('/text-to-sign')
+@login_required
 def text_to_sign_page():
     return _page('pages/text_to_sign.html', 'text-to-sign')
 
 @app.route('/history')
+@login_required
 def history_page():
     return _page('pages/history.html', 'history')
 
@@ -494,18 +594,22 @@ def phrases_page():
     return _page('pages/phrases.html', 'phrases')
 
 @app.route('/favorites')
+@login_required
 def favorites_page():
     return _page('pages/favorites.html', 'favorites')
 
 @app.route('/profile')
+@login_required
 def profile_page():
     return _page('pages/profile.html', 'profile')
 
 @app.route('/notifications')
+@login_required
 def notifications_page():
     return _page('pages/notifications.html', 'notifications')
 
 @app.route('/settings')
+@login_required
 def settings_page():
     return _page('pages/settings.html', 'settings')
 
@@ -531,6 +635,7 @@ if __name__ == '__main__':
     print("=" * 60)
 
     # Load model
+    init_db()
     model_loaded = load_model()
     load_ar_model()
 
