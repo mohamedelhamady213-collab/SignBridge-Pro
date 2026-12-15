@@ -50,6 +50,10 @@
     <span>Arabic sign-language recognition is not available on this server yet. The live translator reads ASL letters only, so nothing is invented here. Switch to English (ASL) to use the camera, or keep the Arabic interface and use the alphabet, phrases and lessons.</span>
 </div>
 
+<p class="face-limits">
+    Facial markers are coarse: they read brows, mouth and head movement, not full grammar, and they are not trained on Arabic sign language signers.
+</p>
+
 <div class="translator-grid">
     <!-- ===== Camera workspace ===== -->
     <div class="camera-section">
@@ -79,6 +83,13 @@
             <div class="detection-badge" aria-live="polite">
                 <div><div class="label" id="detectLabel">Detected letter</div><div class="value" id="detectionValue">-</div></div>
                 <div><div class="label">Confidence</div><div class="value" style="font-size:1.1rem" id="badgeConfidence">—</div></div>
+            </div>
+
+            <!-- Facial marker chip (non-manual markers) -->
+            <div class="face-chip" id="faceChip" aria-live="polite">
+                <span class="face-chip-dot"></span>
+                <span class="face-chip-label" id="faceChipLabel">Face not visible</span>
+                <span class="face-chip-reason" id="faceChipReason"></span>
             </div>
 
             <!-- Camera controls -->
@@ -154,6 +165,7 @@
             <div class="translation-area" id="translationOutput" aria-live="polite">
                 <span class="placeholder">Start signing to translate…</span>
             </div>
+            <p class="face-applied" id="faceApplied" hidden></p>
             <div class="action-bar" style="margin-top:14px">
                 <button class="action-btn" id="spaceBtn"><span class="glyph">␣</span><span>Space</span></button>
                 <button class="action-btn" id="deleteBtn"><span class="glyph">⌫</span><span>Delete</span></button>
@@ -230,5 +242,6 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="/static/js/face-markers.js"></script>
 <script src="/static/js/translator.js"></script>
 {% endblock %}

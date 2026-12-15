@@ -55,7 +55,11 @@ document.addEventListener('DOMContentLoaded', function () {
         recogNote: document.getElementById('recogNote'),
         recogStatus: document.getElementById('recogStatus'),
         detectLabel: document.getElementById('detectLabel'),
-        translationTitle: document.getElementById('translationTitle')
+        translationTitle: document.getElementById('translationTitle'),
+        faceChip: document.getElementById('faceChip'),
+        faceChipLabel: document.getElementById('faceChipLabel'),
+        faceChipReason: document.getElementById('faceChipReason'),
+        faceApplied: document.getElementById('faceApplied')
     };
 
     if (!els.video || !els.canvas) {
@@ -96,7 +100,8 @@ document.addEventListener('DOMContentLoaded', function () {
         recogLang: 'en',
         arabicAvailable: null,
         // 'letters' (model output) or 'phrase' (gesture card) — never mixed
-        outputKind: 'letters'
+        outputKind: 'letters',
+        face: { running: false, faceVisible: false, marker: 'none', reason: '' }
     };
 
     /* Restore persisted settings (same knobs, now saved across visits) */
@@ -130,6 +135,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         setupSentences();
         setupEventListeners();
+        bindFaceMarkers();
         bindRecogSwitch();
         applyRecogLang();
         initSpeech();
@@ -635,13 +641,17 @@ document.addEventListener('DOMContentLoaded', function () {
     function updateTranslation() {
         const text = state.currentWord;
         if (text) {
-            const html = text.split('').map((char, i) => {
-                if (i === text.length - 1) return `<span class="char-new">${char === ' ' ? '␣' : char}</span>`;
+            const affix = markerAffixes();
+            const marked = affix.prefix + text + affix.suffix;
+            const html = marked.split('').map((char, i) => {
+                if (i === marked.length - 1) return `<span class="char-new">${char === ' ' ? '␣' : char}</span>`;
                 return `<span>${char === ' ' ? '&nbsp;' : char}</span>`;
             }).join('');
             if (els.translationOutput) els.translationOutput.innerHTML = html;
+            updateFaceApplied();
         } else {
             if (els.translationOutput) els.translationOutput.innerHTML = '<span class="placeholder">Start signing to translate…</span>';
+            updateFaceApplied();
         }
     }
 
@@ -714,6 +724,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (els.loadingOverlay) els.loadingOverlay.classList.add('hidden');
             if (!state.hands) initMediaPipe();
             processLoop();
+            if (window.SB && SB.faceMarkers) SB.faceMarkers.start(els.video);
             SB.toast('Camera started 📷 — hold each letter steady for ~1 second', 'success');
         } catch (err) {
             console.error('Camera error:', err);
@@ -723,6 +734,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function stopCamera() {
+        if (window.SB && SB.faceMarkers) SB.faceMarkers.stop();
         state.isRunning = false;
         if (state.stream) {
             state.stream.getTracks().forEach(t => t.stop());
@@ -809,6 +821,97 @@ document.addEventListener('DOMContentLoaded', function () {
         SB.toast(`Switched to ${mode === 'letters' ? 'Letters' : 'Sentences'} mode`, 'success');
     }
 
+
+
+    /* ===== NON-MANUAL MARKERS (facial expression) ===== */
+    const CUE_TEXT = {
+        browInnerUp: ['raised brows', 'الحواجب مرفوعة'],
+        browDown: ['lowered brows', 'الحواجب مقطبة'],
+        jawOpen: ['jaw open', 'الفم مفتوح'],
+        mouthSmile: ['smile', 'ابتسامة'],
+        headShake: ['head shake', 'هز الرأس'],
+        'no-face': ['face not visible', 'الوش مش ظاهر']
+    };
+
+    function cueLabel(cue) {
+        const t = CUE_TEXT[cue];
+        return t ? (isArabicUI() ? t[1] : t[0]) : '';
+    }
+
+    function isArabicUI() {
+        return (document.documentElement.getAttribute('lang') || 'en').toLowerCase().indexOf('ar') === 0;
+    }
+
+    function renderFaceChip() {
+        const f = state.face;
+        if (!els.faceChip) return;
+        const chip = els.faceChip;
+        chip.className = 'face-chip';
+        let label = '';
+        let reason = '';
+
+        if (!f.running) {
+            label = isArabicUI() ? 'تتبع الوجه متوقف' : 'Face tracking off';
+            chip.classList.add('is-off');
+        } else if (!f.faceVisible) {
+            label = isArabicUI() ? 'الوش مش ظاهر' : 'Face not visible';
+            chip.classList.add('is-off');
+        } else {
+            const map = {
+                question: ['Question', 'سؤال', 'is-question'],
+                negation: ['Negation', 'نفي', 'is-negation'],
+                emphasis: ['Emphasis', 'تأكيد', 'is-emphasis'],
+                neutral: ['Neutral', 'محايد', 'is-neutral']
+            };
+            const m = map[f.marker] || map.neutral;
+            label = isArabicUI() ? m[1] : m[0];
+            chip.classList.add(m[2]);
+            reason = f.reason ? cueLabel(f.reason.split(',')[0]) : '';
+        }
+        if (els.faceChipLabel) els.faceChipLabel.textContent = label;
+        if (els.faceChipReason) els.faceChipReason.textContent = reason ? `· ${reason}` : '';
+    }
+
+    function markerAffixes() {
+        const f = state.face;
+        const ar = isArabicUI();
+        if (!f.running || !f.faceVisible) return { prefix: '', suffix: '', note: '' };
+        const why = f.reason ? cueLabel(f.reason.split(',')[0]) : '';
+        const build = (nameEn, nameAr, prefix, suffix) => ({
+            prefix,
+            suffix,
+            note: ar
+                ? `العلامة المطبقة: ${nameAr}${why ? ' — ' + why : ''}`
+                : `Applied marker: ${nameEn}${why ? ' — ' + why : ''}`
+        });
+        switch (f.marker) {
+            case 'question': return build('question', 'استفهام', '', ar ? '؟' : '?');
+            case 'negation': return build('negation', 'نفي', ar ? 'لا ' : 'not ', '');
+            case 'emphasis': return build('emphasis', 'تأكيد', '', '!');
+            default: return { prefix: '', suffix: '', note: '' };
+        }
+    }
+
+    function updateFaceApplied() {
+        if (!els.faceApplied) return;
+        const { note } = markerAffixes();
+        if (note && state.currentWord.trim()) {
+            els.faceApplied.hidden = false;
+            els.faceApplied.textContent = note;
+        } else {
+            els.faceApplied.hidden = true;
+            els.faceApplied.textContent = '';
+        }
+    }
+
+    function bindFaceMarkers() {
+        if (!window.SB || !SB.faceMarkers) return;
+        SB.faceMarkers.onChange((st) => {
+            state.face = st;
+            renderFaceChip();
+            updateTranslation();
+        });
+    }
 
     /* ===== RECOGNITION LANGUAGE (English/ASL vs Arabic) ===== */
     function readArabicAvailability(data) {
