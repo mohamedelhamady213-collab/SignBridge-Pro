@@ -64,6 +64,12 @@ AR_MODEL_PATHS = [
 # accuracy on the frames it accepts from 97.8% to 99.6%.
 AR_CONFIDENCE_THRESHOLD = 0.90
 
+# Off until the model can reject frames that are not hands at all. Tested live: a pure
+# noise image came back as "\u0630" with 0.956 confidence, so a softmax floor alone does not
+# stop confident guesses on out-of-distribution frames. Flip to True once an
+# embedding-distance gate is in place.
+AR_RECOGNITION_ENABLED = False
+
 
 def load_model():
     """Load the trained TFLite model once at startup (never per request)."""
@@ -303,8 +309,8 @@ def status():
                 'classes': classes
             },
             'ar': {
-                'model_loaded': _ar_interpreter is not None,
-                'recognition': 'available' if _ar_interpreter is not None else 'unavailable',
+                'model_loaded': _ar_interpreter is not None and AR_RECOGNITION_ENABLED,
+                'recognition': 'available' if (AR_RECOGNITION_ENABLED and _ar_interpreter is not None) else 'unavailable',
                 'model_type': 'TFLite MobileNetV2 transfer (ArASL)' if _ar_interpreter is not None else None,
                 'classes': [v['ar'] for _, v in sorted((ar_label_mapping or {}).items())]
             }
@@ -328,6 +334,14 @@ def predict():
             }), 400
 
         if language.startswith('ar'):
+            if not AR_RECOGNITION_ENABLED:
+                return jsonify({
+                    'success': False,
+                    'error': 'recognition_unavailable',
+                    'message': 'Arabic sign recognition is not available yet.',
+                    'model_loaded': False,
+                    'language': 'ar'
+                })
             return jsonify(predict_sign_ar(data['image']))
 
         result = predict_sign(data['image'])
