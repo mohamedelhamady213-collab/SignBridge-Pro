@@ -56,6 +56,7 @@ document.addEventListener('DOMContentLoaded', function () {
         recogStatus: document.getElementById('recogStatus'),
         detectLabel: document.getElementById('detectLabel'),
         translationTitle: document.getElementById('translationTitle'),
+        cameraError: document.getElementById('cameraError'),
         faceChip: document.getElementById('faceChip'),
         faceChipLabel: document.getElementById('faceChipLabel'),
         faceChipReason: document.getElementById('faceChipReason'),
@@ -101,6 +102,7 @@ document.addEventListener('DOMContentLoaded', function () {
         arabicAvailable: null,
         // 'letters' (model output) or 'phrase' (gesture card) — never mixed
         outputKind: 'letters',
+        looping: false,
         face: { running: false, faceVisible: false, marker: 'none', reason: '' }
     };
 
@@ -241,11 +243,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     /* ===== MEDIAPIPE SETUP (original, unchanged) ===== */
     function initMediaPipe() {
-        if (typeof Hands === 'undefined') {
-            console.log('Waiting for MediaPipe…');
-            setTimeout(initMediaPipe, 500);
-            return;
-        }
+        if (typeof Hands === 'undefined') return false;
         try {
             state.hands = new Hands({
                 locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
@@ -257,11 +255,30 @@ document.addEventListener('DOMContentLoaded', function () {
                 minTrackingConfidence: 0.5
             });
             state.hands.onResults(onResults);
+            clearCameraNotice();
+            if (els.pipelineBadge) els.pipelineBadge.textContent = 'ready';
             console.log('✅ MediaPipe Hands initialized');
+            return true;
         } catch (e) {
             console.error('MediaPipe initialization error:', e);
-            SB.toast('Failed to initialize hand tracking', 'error');
+            return false;
         }
+    }
+
+    /* Hand tracking loads on its own clock. The camera never waits for it and
+       never waits for the CDN that serves it: if the runtime does not arrive in
+       ~10 seconds the camera keeps running and the page says so, honestly. */
+    function ensureHands(attempt = 0) {
+        if (state.hands) { startProcessLoop(); return; }
+        if (initMediaPipe()) { startProcessLoop(); return; }
+        if (attempt >= 20) {
+            if (els.pipelineBadge) els.pipelineBadge.textContent = 'no hand tracking';
+            showCameraNotice(say(
+                'Hand tracking did not load, so letters cannot be read right now. The camera still works; reload the page to try again.',
+                'تتبع اليد مش اتحمّل، فالحروف مش هتتقرأ دلوقتي. الكاميرا شغالة عادي؛ أعد تحميل الصفحة للمحاولة تاني.'), 'warning');
+            return;
+        }
+        setTimeout(() => ensureHands(attempt + 1), 500);
     }
 
     /* ===== CAPTURE FRAME FOR ML (original, unchanged: 28×28 grayscale) ===== */
@@ -702,40 +719,172 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     /* ===== CAMERA CONTROLS ===== */
+    const CAMERA_TIMEOUT_MS = 12000;      // permission prompt + device open
+    const FIRST_FRAME_TIMEOUT_MS = 9000;  // stream granted, waiting for a picture
+
+    const say = (en, ar) => {
+        const lang = (document.documentElement.getAttribute('lang') || 'en').toLowerCase();
+        return lang.indexOf('ar') === 0 ? ar : en;
+    };
+
+    function showCameraNotice(text, kind) {
+        if (!els.cameraError) return;
+        els.cameraError.textContent = text;
+        els.cameraError.className = 'camera-error' + (kind ? ' ' + kind : '');
+        els.cameraError.hidden = false;
+    }
+    function clearCameraNotice() {
+        if (!els.cameraError) return;
+        els.cameraError.hidden = true;
+        els.cameraError.textContent = '';
+        els.cameraError.className = 'camera-error';
+    }
+
+    function withTimeout(promise, ms, code) {
+        return new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(Object.assign(new Error(code), { code })), ms);
+            promise.then(
+                (value) => { clearTimeout(timer); resolve(value); },
+                (err) => { clearTimeout(timer); reject(err); }
+            );
+        });
+    }
+
+    /* Resolves when the video element actually has a picture. Rejects with
+       code 'no-frames' when the stream was granted but nothing arrives, which
+       is what a blocked, busy or virtual camera looks like from here. */
+    function waitForVideoFrames(video, ms) {
+        const hasFrames = () => video.videoWidth > 0 && video.readyState >= 2;
+        if (hasFrames()) return Promise.resolve();
+        return new Promise((resolve, reject) => {
+            const events = ['loadedmetadata', 'loadeddata', 'canplay', 'playing', 'resize', 'timeupdate'];
+            let settled = false;
+            const cleanup = () => {
+                events.forEach(ev => video.removeEventListener(ev, check));
+                clearInterval(poll);
+                clearTimeout(timer);
+            };
+            const finish = () => {
+                if (settled) return;
+                settled = true;
+                cleanup();
+                resolve();
+            };
+            const check = () => { if (hasFrames()) finish(); };
+            events.forEach(ev => video.addEventListener(ev, check));
+            const poll = setInterval(check, 200);
+            const timer = setTimeout(() => {
+                if (settled) return;
+                settled = true;
+                cleanup();
+                reject(Object.assign(new Error('no-frames'), { code: 'no-frames' }));
+            }, ms);
+        });
+    }
+
+    function cameraErrorCode(err) {
+        if (err && typeof err.code === 'string') return err.code;   // our own codes
+        const name = (err && err.name) || '';
+        if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') return 'permission';
+        if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError') return 'no-camera';
+        if (name === 'NotReadableError' || name === 'TrackStartError') return 'busy';
+        return 'unknown';
+    }
+
+    function cameraMessage(code) {
+        switch (code) {
+            case 'unsupported':
+                return say('This browser cannot open a camera on this page. Use Chrome or Safari over HTTPS (or localhost).',
+                    'المتصفح ده مش قادر يفتح الكاميرا على الصفحة دي. استخدم Chrome أو Safari على HTTPS (أو localhost).');
+            case 'permission':
+                return say('The browser refused camera permission. Click the padlock in the address bar, set Camera to Allow, then press Start Camera again.',
+                    'المتصفح رفض إذن الكاميرا. اضغط أيقونة القفل في شريط العنوان، واضبط الكاميرا على «السماح»، وبعدين اضغط تشغيل الكاميرا تاني.');
+            case 'no-camera':
+                return say('No camera was found on this device.',
+                    'مفيش كاميرا متاحة على الجهاز ده.');
+            case 'busy':
+                return say('The camera is held by another app. Close it (Zoom, Teams, OBS, another browser tab) and press Start Camera again.',
+                    'الكاميرا مشغولة بتطبيق تاني. اقفله (Zoom أو Teams أو OBS أو تاب تاني) واضغط تشغيل الكاميرا تاني.');
+            case 'timeout':
+                return say('The browser did not answer the camera request. Press Start Camera and try again.',
+                    'المتصفح مردّش على طلب الكاميرا. اضغط تشغيل الكاميرا وجرّب تاني.');
+            case 'no-frames':
+                return say('The camera opened but sent no picture. Close any other app using it, check that no privacy shutter is covering it, then press Start Camera again.',
+                    'الكاميرا فتحت بس مش بتبعت صورة. اقفل أي تطبيق تاني بيستخدمها، وتأكد إن مفيش غطاء على الكاميرا، وبعدين اضغط تشغيل الكاميرا تاني.');
+            default:
+                return say('The camera could not start. Press Start Camera to try again.',
+                    'الكاميرا مش قادرة تبدأ. اضغط تشغيل الكاميرا للمحاولة تاني.');
+        }
+    }
+
     async function startCamera() {
+        clearCameraNotice();
+        if (els.loadingOverlay) {
+            els.loadingOverlay.classList.remove('hidden');
+            els.loadingText.textContent = say('Starting camera…', 'جارٍ تشغيل الكاميرا…');
+        }
         try {
-            if (els.loadingOverlay) {
-                els.loadingOverlay.classList.remove('hidden');
-                els.loadingText.textContent = 'Starting camera…';
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                throw Object.assign(new Error('unsupported'), { code: 'unsupported' });
             }
-            const stream = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
-                audio: false
-            });
-            els.video.srcObject = stream;
+            const stream = await withTimeout(
+                navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+                    audio: false
+                }),
+                CAMERA_TIMEOUT_MS, 'timeout');
+
             state.stream = stream;
-            await new Promise(resolve => {
-                els.video.onloadedmetadata = () => { els.video.play(); resolve(); };
-            });
+            els.video.muted = true;          // iOS only autoplays a muted video
+            els.video.playsInline = true;
+            els.video.srcObject = stream;
+            /* play() can stay pending forever when no picture arrives, so it is
+               bounded too; the frame wait below is what actually decides. */
+            try {
+                await withTimeout(Promise.resolve(els.video.play()).catch(() => {}), 4000, 'play-timeout');
+            } catch (e) { /* keep going: waitForVideoFrames reports the real state */ }
+            await waitForVideoFrames(els.video, FIRST_FRAME_TIMEOUT_MS);
+
             els.startOverlay.classList.add('hidden');
             state.isRunning = true;
             els.startBtn.disabled = true;
             if (els.stopBtn) els.stopBtn.disabled = false;
-            if (els.loadingOverlay) els.loadingOverlay.classList.add('hidden');
-            if (!state.hands) initMediaPipe();
-            processLoop();
-            if (window.SB && SB.faceMarkers) SB.faceMarkers.start(els.video);
-            SB.toast('Camera started 📷 — hold each letter steady for ~1 second', 'success');
+            ensureHands();   // deliberately not awaited: the camera never waits on MediaPipe or a CDN
+            if (window.SB && SB.faceMarkers) {
+                try { SB.faceMarkers.start(els.video); } catch (e) { console.warn('Marker layer unavailable:', e); }
+            }
+            SB.toast(say('Camera started 📷 — hold each letter steady for ~1 second',
+                'الكاميرا اشتغلت 📷 — ثبّت كل حرف حوالي ثانية'), 'success');
         } catch (err) {
             console.error('Camera error:', err);
+            const code = cameraErrorCode(err);
+            if (state.stream) {
+                state.stream.getTracks().forEach(t => t.stop());
+                state.stream = null;
+            }
+            els.video.srcObject = null;
+            state.isRunning = false;
+            state.looping = false;
+            if (els.startBtn) {
+                els.startBtn.disabled = false;
+                els.startBtn.setAttribute('aria-disabled', 'false');
+            }
+            if (els.stopBtn) els.stopBtn.disabled = true;
+            els.startOverlay.classList.remove('hidden');
+            const message = cameraMessage(code);
+            showCameraNotice(message, 'error');
+            SB.toast(message, 'error', 8000);
+        } finally {
+            /* The spinner must never outlive the attempt, whatever happened. */
             if (els.loadingOverlay) els.loadingOverlay.classList.add('hidden');
-            SB.toast('Camera access denied. Check the permission guide below the video.', 'error', 5000);
         }
     }
 
     function stopCamera() {
         if (window.SB && SB.faceMarkers) SB.faceMarkers.stop();
         state.isRunning = false;
+        state.looping = false;
+        clearCameraNotice();
         if (state.stream) {
             state.stream.getTracks().forEach(t => t.stop());
             state.stream = null;
@@ -753,11 +902,17 @@ document.addEventListener('DOMContentLoaded', function () {
         SB.toast('Camera stopped', 'info');
     }
 
-    async function processLoop() {
-        if (!state.isRunning) return;
-        try { await state.hands.send({ image: els.video }); }
-        catch (err) { console.error('Processing error:', err); }
-        requestAnimationFrame(processLoop);
+    function startProcessLoop() {
+        if (!state.isRunning || !state.hands || state.looping) return;
+        state.looping = true;
+        const step = async () => {
+            if (!state.isRunning || !state.hands) { state.looping = false; return; }
+            try { await state.hands.send({ image: els.video }); }
+            catch (err) { console.error('Processing error:', err); }
+            if (state.isRunning && state.hands) requestAnimationFrame(step);
+            else state.looping = false;
+        };
+        requestAnimationFrame(step);
     }
 
     /* ===== SENTENCES MODE PANEL ===== */

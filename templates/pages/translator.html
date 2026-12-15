@@ -2,10 +2,10 @@
 {% block title %}Live Translator — SignBridge Pro{% endblock %}
 {% block page_id %}translator{% endblock %}
 {% block head %}
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<script async src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script async src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+<script async src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+<script async src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
 {% endblock %}
 {% block content %}
 <div class="page-header">
@@ -58,7 +58,7 @@
     <!-- ===== Camera workspace ===== -->
     <div class="camera-section">
         <div class="camera-wrapper" id="cameraWrapper">
-            <video id="inputVideo" class="input-video" playsinline></video>
+            <video id="inputVideo" class="input-video" playsinline muted autoplay></video>
             <canvas id="outputCanvas" class="output-canvas"></canvas>
 
             <!-- Loading -->
@@ -78,6 +78,8 @@
                 </button>
                 <p>Allow camera access to begin translation</p>
             </div>
+
+            <p class="camera-error" id="cameraError" role="alert" hidden></p>
 
             <!-- Detection badge -->
             <div class="detection-badge" aria-live="polite">

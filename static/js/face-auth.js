@@ -29,8 +29,52 @@
     };
     const say = (en, ar) => (isAr() ? ar : en);
 
+    const CAMERA_TIMEOUT_MS = 12000;      // permission prompt + device open
+    const FIRST_FRAME_TIMEOUT_MS = 9000;  // stream granted, waiting for a picture
+
     let modelsPromise = null;
     let stream = null;
+
+    function withTimeout(promise, ms, code) {
+        return new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(Object.assign(new Error(code), { code })), ms);
+            promise.then(
+                (value) => { clearTimeout(timer); resolve(value); },
+                (err) => { clearTimeout(timer); reject(err); }
+            );
+        });
+    }
+
+    /* A granted camera that never delivers a picture would otherwise leave the
+       modal on "starting the camera" forever. This turns that into an error. */
+    function waitForFrames(video, ms) {
+        const hasFrames = () => video.videoWidth > 0 && video.readyState >= 2;
+        if (hasFrames()) return Promise.resolve();
+        return new Promise((resolve, reject) => {
+            const events = ['loadedmetadata', 'loadeddata', 'canplay', 'playing', 'resize', 'timeupdate'];
+            let settled = false;
+            const cleanup = () => {
+                events.forEach(ev => video.removeEventListener(ev, check));
+                clearInterval(poll);
+                clearTimeout(timer);
+            };
+            const finish = () => {
+                if (settled) return;
+                settled = true;
+                cleanup();
+                resolve();
+            };
+            const check = () => { if (hasFrames()) finish(); };
+            events.forEach(ev => video.addEventListener(ev, check));
+            const poll = setInterval(check, 200);
+            const timer = setTimeout(() => {
+                if (settled) return;
+                settled = true;
+                cleanup();
+                reject(Object.assign(new Error('no-frames'), { code: 'no-frames' }));
+            }, ms);
+        });
+    }
 
     function loadScript(src) {
         return new Promise((resolve, reject) => {
@@ -64,12 +108,18 @@
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
             throw new Error('unsupported');
         }
-        stream = await navigator.mediaDevices.getUserMedia({
+        closeCamera();   // never stack a second stream on the same device
+        stream = await withTimeout(navigator.mediaDevices.getUserMedia({
             video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
             audio: false
-        });
+        }), CAMERA_TIMEOUT_MS, 'timeout');
+        video.muted = true;          // iOS only autoplays a muted video
+        video.playsInline = true;
         video.srcObject = stream;
-        await video.play().catch(() => {});
+        try {
+            await withTimeout(Promise.resolve(video.play()).catch(() => {}), 4000, 'play-timeout');
+        } catch (e) { /* keep going: waitForFrames reports the real state */ }
+        await waitForFrames(video, FIRST_FRAME_TIMEOUT_MS);
     }
 
     function closeCamera() {
@@ -80,6 +130,7 @@
     }
 
     async function describe(video) {
+        if (!video || !video.videoWidth) throw new Error('no-frames');
         const options = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.45 });
         const results = await faceapi
             .detectAllFaces(video, options)
@@ -101,6 +152,18 @@
             case 'no-face':
                 return say('No face found. Face the camera in good light and keep your whole face in the frame.',
                     'مفيش وش ظاهر. اتجه للكاميرا في إضاءة كويسة وخلي وشك كله في الكادر.');
+            case 'no-camera':
+                return say('No camera was found on this device. Use the password instead.',
+                    'مفيش كاميرا متاحة على الجهاز ده. استخدم كلمة المرور بدالها.');
+            case 'busy':
+                return say('The camera is held by another app. Close it and try again, or use the password.',
+                    'الكاميرا مشغولة بتطبيق تاني. اقفله وجرّب تاني، أو استخدم كلمة المرور.');
+            case 'timeout':
+                return say('The browser did not answer the camera request. Try again, or use the password.',
+                    'المتصفح مردّش على طلب الكاميرا. جرّب تاني، أو استخدم كلمة المرور.');
+            case 'no-frames':
+                return say('The camera opened but sent no picture. Close any other app using it and try again, or use the password.',
+                    'الكاميرا فتحت بس مش بتبعت صورة. اقفل أي تطبيق تاني بيستخدمها وجرّب تاني، أو استخدم كلمة المرور.');
             case 'multi-face':
                 return say('More than one face is in the frame. Only one person should be in front of the camera.',
                     'في أكتر من وش في الكادر. لازم يكون شخص واحد بس قدام الكاميرا.');
@@ -124,10 +187,12 @@
     }
 
     function classifyError(err) {
+        if (err && err.code === 'models-timeout') return new Error('models');
+        if (err && (err.code === 'timeout' || err.code === 'no-frames')) return new Error(err.code);
         const name = err && (err.name || '');
-        if (name === 'NotAllowedError' || name === 'SecurityError') return new Error('permission');
-        if (name === 'NotFoundError' || name === 'OverconstrainedError') return new Error('unsupported');
-        if (name === 'NotReadableError') return new Error('unsupported');
+        if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') return new Error('permission');
+        if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError') return new Error('no-camera');
+        if (name === 'NotReadableError' || name === 'TrackStartError') return new Error('busy');
         return err instanceof Error ? err : new Error('unknown');
     }
 
@@ -204,7 +269,7 @@
         ui.actions.appendChild(cancel);
 
         try {
-            await loadModels((s) => setStatus(ui, s));
+            await withTimeout(loadModels((s) => setStatus(ui, s)), 25000, 'models-timeout');
             await openCamera(ui.video);
             setStatus(ui, say('Put your whole face inside the frame, then capture.', 'خلّي وشك كله جوه الإطار وبعدين اضغط التقط.'));
         } catch (e) {
@@ -261,7 +326,7 @@
         ui.actions.appendChild(cancel);
 
         try {
-            await loadModels((s) => setStatus(ui, s));
+            await withTimeout(loadModels((s) => setStatus(ui, s)), 25000, 'models-timeout');
             await openCamera(ui.video);
             setStatus(ui, say('Look straight at the camera, then sign in.', 'بص للكاميرا على طول وبعدين اضغط دخول.'));
         } catch (e) {
