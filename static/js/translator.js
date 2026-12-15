@@ -484,6 +484,12 @@ document.addEventListener('DOMContentLoaded', function () {
         state.frameBuffer = []; // Clear buffer (original behavior)
 
         if (result && result.success) {
+            /* The model endpoint answered, so the backend is up whatever
+               /api/status said while the free instance was still cold. Without
+               this the page finished a real round trip and then quietly went
+               back to the local finger heuristics. */
+            state.mlBackend = true;
+            state.modelLoaded = true;
             const letter = result.prediction;
             const confidence = result.confidence;
             const top3 = result.all_results ? result.all_results[0]?.top3 || [] : [];

@@ -37,7 +37,7 @@
   - asl_model.tflite      → Mobile/edge format
   - best_model.h5         → Best weights checkpoint
   - label_mapping.json    → Class labels (A-Z + space)
-  - training_history.png  → Training plots
+  - training_history.png  → Training plots (legacy synthetic run, see legacy/synthetic-run/)
 
 🧪 TESTING:
 ───────────────────────────────────────────────────────────────────────
