@@ -128,6 +128,7 @@ def init_db():
         try:
             with _db() as conn:
                 conn.execute(DDL_PG)
+            _ensure_face_column()
             print('[db] using Postgres from DATABASE_URL', flush=True)
             return
         except Exception as exc:  # noqa: BLE001 - never let the DB take the site down
@@ -145,8 +146,8 @@ def _ensure_face_column():
     try:
         with _db() as conn:
             conn.execute(ddl)
-    except Exception:
-        pass  # column already there
+    except Exception as exc:  # noqa: BLE001 - a duplicate column is the normal path
+        print('[db] face column migration skipped (%s)' % exc.__class__.__name__, flush=True)
 
 
 def current_user():
