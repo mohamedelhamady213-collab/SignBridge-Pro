@@ -189,14 +189,12 @@ html.lang-ar .translation-area { text-align: left; }
 [dir="rtl"] .main-content { margin-left: 0; margin-right: var(--sidebar-width); }
 [dir="rtl"] .app-shell.sidebar-collapsed .main-content { margin-left: 0; margin-right: var(--sidebar-collapsed); }
 [dir="rtl"] .nav-item.active::before { left: auto; right: -12px; }
-[dir="rtl"] .nav-badge { margin-left: 0; margin-right: auto; }
 [dir="rtl"] .topbar-actions { margin-left: 0; margin-right: auto; }
 [dir="rtl"] .topbar-search { margin-left: 0; margin-right: 8px; }
 [dir="rtl"] .search-box .icon,
 [dir="rtl"] .search-icon-slot { left: auto; right: 12px; }
 [dir="rtl"] .search-box .input { padding-left: 14px; padding-right: 40px; }
 [dir="rtl"] .topbar-search .input { padding-left: 14px; padding-right: 38px; }
-[dir="rtl"] .notifications-panel { right: auto; left: 20px; }
 [dir="rtl"] .dropdown { right: auto !important; left: 20px !important; }
 [dir="rtl"] .search-results-panel { right: 22px; left: 22px; }
 [dir="rtl"] .breadcrumbs .sep,
@@ -212,7 +210,6 @@ html.lang-ar .translation-area { text-align: left; }
 [dir="rtl"] .list-item .icon, [dir="rtl"] .settings-row .icon { flex: none; }
 [dir="rtl"] .modal-header, [dir="rtl"] .card-header { flex-direction: row-reverse; }
 [dir="rtl"] .modal-header .modal-title { text-align: right; }
-[dir="rtl"] .panel-head { flex-direction: row-reverse; }
 [dir="rtl"] .landing-footer-bottom { flex-direction: row-reverse; }
 [dir="rtl"] .page-header { flex-direction: row-reverse; }
 [dir="rtl"] .translation-area { text-align: left; }

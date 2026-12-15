@@ -1019,7 +1019,7 @@ body.light-theme .detection-badge .label { color: #94a3b8; }
 body.light-theme .prediction-row, body.light-theme .faq-item,
 body.light-theme .phrase-card .phrase-tip { background: rgba(241, 245, 249, 0.85); border-color: var(--border-soft); }
 body.light-theme .toast, body.light-theme .modal-glass, body.light-theme .dropdown-menu,
-body.light-theme .notifications-panel, body.light-theme .search-results-panel,
+body.light-theme .search-results-panel,
 body.light-theme .auth-card, body.light-theme .onboarding-card { background: rgba(255, 255, 255, 0.96); }
 body.light-theme .toast { color: var(--text-primary); }
 body.light-theme kbd { background: #e2e8f0; color: #334155; }

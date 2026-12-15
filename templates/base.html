@@ -75,7 +75,6 @@
             <div class="nav-section-label">Personal</div>
             <a class="nav-item {% if page_id == 'favorites' %}active{% endif %}" href="/favorites" data-icon="star"><span>Favorites</span></a>
             <a class="nav-item {% if page_id == 'profile' %}active{% endif %}" href="/profile" data-icon="user"><span>Profile</span></a>
-            <a class="nav-item {% if page_id == 'notifications' %}active{% endif %}" href="/notifications" data-icon="bell"><span>Notifications</span><span class="nav-badge" id="navNotifBadge" style="display:none">0</span></a>
 
             <div class="nav-section-label">Support</div>
             <a class="nav-item {% if page_id == 'help' %}active{% endif %}" href="/help" data-icon="lifeBuoy"><span>Help Center</span></a>
@@ -103,17 +102,11 @@
                     <button type="button" data-lang="en" class="active" aria-pressed="true">EN</button>
                     <button type="button" data-lang="ar" aria-pressed="false">ع</button>
                 </div>
-                <button class="icon-btn bell-btn" id="bellBtn" data-icon="bell" aria-label="Notifications" title="Notifications" aria-haspopup="true"><span class="bell-dot" id="bellDot"></span></button>
                 <button class="user-btn" id="userBtn" aria-haspopup="true" aria-label="Account menu" title="Account menu">
                     <span class="avatar" id="userAvatar">S</span>
                     <span class="user-name" id="userName">Guest</span>
                     <svg class="icon chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                 </button>
-            </div>
-            <!-- Notifications panel -->
-            <div class="notifications-panel" id="notificationsPanel" role="dialog" aria-label="Notifications">
-                <div class="panel-head"><span>Notifications</span><button class="btn btn-ghost btn-sm" id="markAllRead">Mark all read</button></div>
-                <div class="panel-body"></div>
             </div>
         </header>
 

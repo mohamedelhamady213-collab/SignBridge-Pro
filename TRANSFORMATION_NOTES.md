@@ -1,16 +1,16 @@
 # SignBridge Pro — Premium Frontend Transformation Notes
 
 This build is the **Premium Edition** of SignBridge Pro: the original single-page app was transformed
-into a 19-page SaaS-style platform while **fully preserving the original AI model, backend API contracts
+into an 18-page SaaS-style platform while **fully preserving the original AI model, backend API contracts
 and the camera prediction pipeline**.
 
 ## What changed
 
 - **Design system**: `static/css/design-system.css` (tokens: #0B1020 / #111827 / #172033 surfaces,
   #3B82F6 / #06B6D4 / #8B5CF6 accents) + `static/css/app.css` (shell, pages, responsive, accessibility modes).
-- **Pages (19)**: `/` landing, `/login`, `/register`, `/forgot-password`, `/dashboard`, `/translator`,
+- **Pages (18)**: `/` landing, `/login`, `/register`, `/forgot-password`, `/dashboard`, `/translator`,
   `/text-to-sign`, `/history`, `/learning`, `/alphabet`, `/phrases`, `/favorites`, `/profile`,
-  `/notifications`, `/settings`, `/help`, `/about`, `/accessibility`, `/onboarding`.
+  `/settings`, `/help`, `/about`, `/accessibility`, `/onboarding`.
 - **JS modules**: `icons.js`, `data.js`, `store.js`, `ui.js`, `app.js`, `translator.js`, `text-to-sign.js`,
   `history.js`, `learning.js`, `dashboard.js`, `auth.js`, `pages.js`.
 - **ASL image library**: `static/assets/signs/asl/asl_A.png … asl_Z.png` — 26 verified authentic
@@ -41,6 +41,6 @@ both TF 2.15-style and TF 2.16+/Keras 3 loading).
 
 ## Local data (honest labeling)
 
-Accounts, history, favorites, progress, settings and notifications are **browser-local**
+Accounts, history, favorites, progress and settings are **browser-local**
 (localStorage, `signbridge.pro.*` keys) because the backend has no account/storage/email services.
 History supports JSON/CSV export; the profile page can erase all local data.

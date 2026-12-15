@@ -1,6 +1,6 @@
 /**
  * SignBridge Pro — App Shell
- * Sidebar, topbar, breadcrumbs, global search, notifications, user menu,
+ * Sidebar, topbar, breadcrumbs, global search, user menu,
  * keyboard shortcuts, model status pill. Runs on every dashboard-style page.
  */
 document.addEventListener('DOMContentLoaded', function () {
@@ -27,53 +27,6 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     if (backdrop) backdrop.addEventListener('click', () => shell.classList.remove('sidebar-open'));
 
-    /* ---- Notifications bell + panel ---- */
-    const bellBtn = document.getElementById('bellBtn');
-    const bellPanel = document.getElementById('notificationsPanel');
-    const bellDot = document.getElementById('bellDot');
-    const panelBody = bellPanel ? bellPanel.querySelector('.panel-body') : null;
-
-    function renderBellPanel() {
-        const notes = Store.getNotifications();
-        const unread = notes.filter(n => !n.read).length;
-        if (bellDot) bellDot.classList.toggle('show', unread > 0);
-        const navBadge = document.getElementById('navNotifBadge');
-        if (navBadge) { navBadge.textContent = unread; navBadge.style.display = unread ? '' : 'none'; }
-        if (!panelBody) return;
-        if (!notes.length) {
-            panelBody.innerHTML = `<div class="empty-state" style="padding:28px 14px">
-                <div class="empty-icon">${SB.icon('bell')}</div>
-                <h3 style="font-size:1rem">No notifications</h3>
-                <p style="margin:0">You are all caught up.</p></div>`;
-            return;
-        }
-        panelBody.innerHTML = notes.slice(0, 8).map(n => `
-            <div class="notif-item ${n.read ? '' : 'unread'}" data-id="${n.id}" tabindex="0" role="button">
-                <div class="notif-icon">${SB.icon(n.category === 'learning' ? 'graduation' : n.category === 'tips' ? 'lightbulb' : 'info')}</div>
-                <div><p class="notif-title">${n.title}</p><p class="notif-meta">${n.body}</p></div>
-            </div>`).join('');
-        panelBody.querySelectorAll('.notif-item').forEach(item => {
-            item.addEventListener('click', () => {
-                Store.markNotificationRead(item.dataset.id);
-                renderBellPanel();
-                window.location.href = '/notifications';
-            });
-        });
-    }
-    if (bellBtn && bellPanel) {
-        bellBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            bellPanel.classList.toggle('open');
-            userMenu?.classList.remove('open');
-            if (bellPanel.classList.contains('open')) renderBellPanel();
-        });
-        document.getElementById('markAllRead')?.addEventListener('click', () => {
-            Store.markAllNotificationsRead();
-            renderBellPanel();
-            SB.toast('All notifications marked as read', 'success');
-        });
-    }
-
     /* ---- User dropdown ---- */
     const userBtn = document.getElementById('userBtn');
     const userMenu = document.getElementById('userMenu');
@@ -94,7 +47,6 @@ document.addEventListener('DOMContentLoaded', function () {
         userBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             userMenu.classList.toggle('open');
-            bellPanel?.classList.remove('open');
         });
         document.getElementById('menuLogout')?.addEventListener('click', () => {
             Store.logout();
@@ -108,7 +60,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     /* Close panels on outside click */
     document.addEventListener('click', (e) => {
-        if (!e.target.closest('.notifications-panel') && !e.target.closest('#bellBtn')) bellPanel?.classList.remove('open');
         if (!e.target.closest('.dropdown') && !e.target.closest('#userBtn')) userMenu?.classList.remove('open');
         if (!e.target.closest('.search-results-panel') && !e.target.closest('#globalSearch')) searchPanel?.classList.remove('open');
     });
@@ -126,7 +77,6 @@ document.addEventListener('DOMContentLoaded', function () {
         { title: 'Common Phrases', hint: 'Visual phrasebook', url: '/phrases', icon: 'message', kw: 'phrases words greetings thanks' },
         { title: 'Favorites', hint: 'Saved letters & phrases', url: '/favorites', icon: 'star', kw: 'favorites saved starred' },
         { title: 'Profile', hint: 'Your account', url: '/profile', icon: 'user', kw: 'profile account user avatar' },
-        { title: 'Notifications', hint: 'Alerts center', url: '/notifications', icon: 'bell', kw: 'notifications alerts inbox' },
         { title: 'Settings', hint: 'Translation & camera settings', url: '/settings', icon: 'settings', kw: 'settings preferences threshold cooldown' },
         { title: 'Help Center', hint: 'Guides & FAQ', url: '/help', icon: 'lifeBuoy', kw: 'help support faq troubleshoot camera' },
         { title: 'Accessibility', hint: 'Font size, contrast, motion', url: '/accessibility', icon: 'accessibility', kw: 'accessibility contrast font motion keyboard' },
@@ -160,7 +110,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const crumb = document.getElementById('breadcrumbs');
     if (crumb) {
         const page = document.body.dataset.page;
-        const map = { dashboard: 'Dashboard', translator: 'Live Translator', 'text-to-sign': 'Text-to-Sign Studio', history: 'Translation History', learning: 'Learning Center', alphabet: 'Alphabet Explorer', phrases: 'Common Phrases', favorites: 'Favorites', profile: 'Profile', notifications: 'Notifications', settings: 'Settings', help: 'Help & Support', about: 'About', accessibility: 'Accessibility Center', onboarding: 'Getting Started' };
+        const map = { dashboard: 'Dashboard', translator: 'Live Translator', 'text-to-sign': 'Text-to-Sign Studio', history: 'Translation History', learning: 'Learning Center', alphabet: 'Alphabet Explorer', phrases: 'Common Phrases', favorites: 'Favorites', profile: 'Profile', settings: 'Settings', help: 'Help & Support', about: 'About', accessibility: 'Accessibility Center', onboarding: 'Getting Started' };
         if (map[page]) crumb.innerHTML = `<a href="/dashboard">Platform</a><span class="sep">${SB.icon('chevronRight')}</span><span class="current">${map[page]}</span>`;
     }
 
@@ -188,7 +138,7 @@ document.addEventListener('DOMContentLoaded', function () {
         else if (e.key === 't') window.location.href = '/translator';
         else if (e.key === 'd') window.location.href = '/dashboard';
         else if (e.key === 'a') window.location.href = '/alphabet';
-        else if (e.key === 'Escape') { bellPanel?.classList.remove('open'); userMenu?.classList.remove('open'); searchPanel?.classList.remove('open'); }
+        else if (e.key === 'Escape') { userMenu?.classList.remove('open'); searchPanel?.classList.remove('open'); }
     });
 
     /* ---- Scroll reveal ---- */
@@ -201,7 +151,6 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     renderUser();
-    renderBellPanel();
     SB.bindTabs();
     SB.bindFavorites();
 });

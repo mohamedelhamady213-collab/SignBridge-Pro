@@ -23,7 +23,6 @@ window.SB_AR = Object.assign(window.SB_AR || {}, {
 "Common Phrases Library": "مكتبة العبارات الشائعة",
 "Favorites": "المفضلة",
 "Profile": "الملف الشخصي",
-"Notifications": "الإشعارات",
 "Support": "الدعم",
 "Help Center": "مركز المساعدة",
 "Accessibility": "إمكانية الوصول",
@@ -320,7 +319,7 @@ window.SB_AR = Object.assign(window.SB_AR || {}, {
 "Saving & exporting": "الحفظ والتصدير",
 });
 
-/* ---------- profile, settings, help, about, accessibility, notifications ---------- */
+/* ---------- profile, settings, help, about, accessibility ---------- */
 window.SB_AR = Object.assign(window.SB_AR || {}, {
 "Profile information": "بيانات الملف الشخصي",
 "Full name": "الاسم الكامل",
@@ -437,9 +436,6 @@ window.SB_AR = Object.assign(window.SB_AR || {}, {
 "Keyboard navigation, contrast and motion controls, honest empty and error states.": "تنقل بلوحة المفاتيح، وتحكم في التباين والحركة، وحالات فراغ وخطأ صريحة.",
 "Authentic learning": "تعلّم حقيقي",
 "Permission lives in the browser": "الإذن يخص المتصفح",
-"Notifications Center": "مركز الإشعارات",
-"Local in-app notifications: platform tips, learning reminders and system status. There is no external push service — everything here is generated on this device.": "إشعارات محلية داخل التطبيق: نصائح المنصة وتذكيرات التعلم وحالة النظام. لا توجد خدمة إشعارات خارجية، فكل شيء هنا يُنشأ على هذا الجهاز.",
-"No notifications in this category. New tips appear as you use the platform.": "لا إشعارات في هذه الفئة. تظهر نصائح جديدة أثناء استخدامك المنصة.",
 "Learning content question": "سؤال عن محتوى التعلم",
 "Welcome back": "أهلًا بعودتك",
 "Welcome to SignBridge Pro": "أهلًا بك في SignBridge Pro",
@@ -569,7 +565,6 @@ window.SB_AR = Object.assign(window.SB_AR || {}, {
 "Common Phrases — SignBridge Pro": "العبارات الشائعة — SignBridge Pro",
 "Favorites — SignBridge Pro": "المفضلة — SignBridge Pro",
 "Profile — SignBridge Pro": "الملف الشخصي — SignBridge Pro",
-"Notifications — SignBridge Pro": "الإشعارات — SignBridge Pro",
 "Settings — SignBridge Pro": "الإعدادات — SignBridge Pro",
 "Help Center — SignBridge Pro": "مركز المساعدة — SignBridge Pro",
 "About — SignBridge Pro": "عن الموقع — SignBridge Pro",

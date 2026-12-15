@@ -814,11 +814,6 @@ def favorites_page():
 def profile_page():
     return _page('pages/profile.html', 'profile')
 
-@app.route('/notifications')
-@login_required
-def notifications_page():
-    return _page('pages/notifications.html', 'notifications')
-
 @app.route('/settings')
 @login_required
 def settings_page():

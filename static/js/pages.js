@@ -1,6 +1,6 @@
 /**
  * SignBridge Pro — Page modules
- * settings / notifications / profile / accessibility / onboarding / help
+ * settings / profile / accessibility / onboarding / help
  * Every control here works against the local Store and applies instantly.
  */
 document.addEventListener('DOMContentLoaded', function () {
@@ -86,53 +86,6 @@ document.addEventListener('DOMContentLoaded', function () {
             SB.toast('All settings restored to defaults', 'success');
             setTimeout(() => window.location.reload(), 700);
         });
-    }
-
-    /* ================= NOTIFICATIONS ================= */
-    if (page === 'notifications') {
-        const listEl = document.getElementById('notifList');
-        const emptyEl = document.getElementById('notifEmpty');
-        let cat = 'all';
-
-        function render() {
-            const notes = Store.getNotifications().filter(n => cat === 'all' || n.category === cat);
-            if (!notes.length) { listEl.innerHTML = ''; emptyEl.style.display = ''; return; }
-            emptyEl.style.display = 'none';
-            listEl.innerHTML = notes.map(n => `
-                <div class="notif-item ${n.read ? '' : 'unread'}" data-id="${n.id}" tabindex="0" role="button">
-                    <div class="notif-icon" style="${n.category === 'learning' ? 'background:rgba(139,92,246,0.14);color:#C4B5FD' : n.category === 'tips' ? 'background:rgba(245,158,11,0.14);color:#FCD34D' : ''}">
-                        ${SB.icon(n.category === 'learning' ? 'graduation' : n.category === 'tips' ? 'lightbulb' : 'info')}</div>
-                    <div style="flex:1">
-                        <p class="notif-title">${n.title} <span class="badge badge-muted" style="font-size:0.62rem; margin-left:6px">${n.category}</span></p>
-                        <p class="notif-meta"><span class="notif-body">${n.body}</span> · ${SB.formatDate(n.createdAt)}</p>
-                    </div>
-                    ${n.read ? '' : '<button class="btn btn-ghost btn-sm act-read" style="align-self:center">Mark read</button>'}
-                </div>`).join('');
-            listEl.querySelectorAll('.notif-item').forEach(item => {
-                const mark = () => { Store.markNotificationRead(item.dataset.id); render(); };
-                item.addEventListener('click', (e) => { if (!e.target.closest('.act-read')) mark(); });
-                item.addEventListener('keydown', (e) => { if (e.key === 'Enter') mark(); });
-                item.querySelector('.act-read')?.addEventListener('click', mark);
-            });
-        }
-        document.getElementById('notifChips').querySelectorAll('.chip').forEach(chip => {
-            chip.addEventListener('click', () => {
-                cat = chip.dataset.cat;
-                document.querySelectorAll('#notifChips .chip').forEach(c => c.classList.remove('active'));
-                chip.classList.add('active');
-                render();
-            });
-        });
-        document.getElementById('markAllBtn')?.addEventListener('click', () => {
-            Store.markAllNotificationsRead();
-            render();
-            SB.toast('All notifications marked as read', 'success');
-        });
-        document.getElementById('clearAllBtn')?.addEventListener('click', async () => {
-            const ok = await SB.confirm('Clear all notifications?', 'Removes every notification from this device.', 'Clear all', true);
-            if (ok) { Store.clearNotifications(); render(); }
-        });
-        render();
     }
 
     /* ================= PROFILE ================= */

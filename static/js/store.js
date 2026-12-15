@@ -25,11 +25,6 @@
         },
         favorites: [],                 // [{type:'letter'|'phrase'|'sentence', id, savedAt}]
         history: [],                   // [{id, text, source, mode, createdAt, letters?}]
-        notifications: [
-            { id: 'n1', category: 'system', title: 'Welcome to SignBridge Pro', body: 'Your AI sign language platform is ready.', createdAt: Date.now() - 86400000 * 2, read: false },
-            { id: 'n2', category: 'learning', title: 'Start with the alphabet', body: 'Explore all 26 ASL handshapes in the Alphabet Explorer.', createdAt: Date.now() - 86400000, read: false },
-            { id: 'n3', category: 'tips', title: 'Tip: good lighting helps', body: 'Face a light source so the camera sees your hand clearly.', createdAt: Date.now() - 3600000 * 5, read: false }
-        ],
         onboardingDone: false,
         progress: { alphabetViewed: [], numbersViewed: [], lessonsDone: [], phrasesLearned: [] }
     };
@@ -115,21 +110,6 @@
         removeHistory(id) {
             Store.set('history', Store.get('history').filter(x => x.id !== id));
         },
-
-        /* ---- notifications ---- */
-        getNotifications() { return Store.get('notifications'); },
-        markNotificationRead(id) {
-            const list = Store.get('notifications');
-            const n = list.find(x => x.id === id);
-            if (n) { n.read = true; Store.set('notifications', list); }
-        },
-        markAllNotificationsRead() {
-            const list = Store.get('notifications');
-            list.forEach(n => n.read = true);
-            Store.set('notifications', list);
-        },
-        unreadCount() { return Store.get('notifications').filter(n => !n.read).length; },
-        clearNotifications() { Store.set('notifications', []); },
 
         /* ---- progress ---- */
         markAlphabetViewed(letter) {
