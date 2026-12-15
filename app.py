@@ -210,8 +210,12 @@ AR_CONFIDENCE_THRESHOLD = 0.55
 # refuses non-ArSL hands and non-hand frames itself instead of guessing at them.
 AR_RECOGNITION_ENABLED = True
 
+# What /api/status reports for the Arabic model.
+AR_MODEL_DESCRIPTION = ('TFLite MobileNetV2-0.35 96x96 · ArASL 32 Arabic letters · '
+                        '97.6% top-1 on 10,808 held-out images')
+
 # Fitted by temperature scaling on held-out data (33-class head incl. "not a letter").
-AR_TEMPERATURE = 2.3375
+AR_TEMPERATURE = 1.5661
 
 
 def load_model():
@@ -626,7 +630,7 @@ def status():
             'ar': {
                 'model_loaded': _ar_interpreter is not None and AR_RECOGNITION_ENABLED,
                 'recognition': 'available' if (AR_RECOGNITION_ENABLED and _ar_interpreter is not None) else 'unavailable',
-                'model_type': 'TFLite MobileNetV2 transfer (ArASL)' if _ar_interpreter is not None else None,
+                'model_type': AR_MODEL_DESCRIPTION if _ar_interpreter is not None else None,
                 'classes': [v['ar'] for _, v in sorted((ar_label_mapping or {}).items())]
             }
         },

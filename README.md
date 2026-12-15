@@ -75,8 +75,11 @@ access — `http://localhost:5000` is fine.
   already handled in `app.py`.
 - `GET /api/status` shows whether the model loaded (`model_loaded: true`).
   `POST /api/predict` takes `{"image": "<base64 image>", "language": "en"}`.
-  Arabic (`"language": "ar"`) currently answers `recognition_unavailable`: there is
-  no Arabic recognition model, only the Arabic interface and fingerspelling reference.
+  Arabic (`"language": "ar"`) is served by a second model: TFLite MobileNetV2-0.35
+  at 96×96, trained on **ArASL** (32 classes, 54,049 images) with an extra
+  "not a letter" class, scoring 97.6% top-1 on 10,808 held-out images. The training
+  script is `train_ar_arasl.py`. It refuses a hand that is not an Arabic letter
+  rather than guessing.
 - Confidence is the model's real softmax output. A hand that is not clearly a letter
   comes back with low confidence — that is the model being honest, not a bug.
 - `requirements-train.txt` adds the training-only packages (TensorFlow, pandas,
