@@ -2,10 +2,10 @@
 {% block title %}Live Translator — SignBridge Pro{% endblock %}
 {% block page_id %}translator{% endblock %}
 {% block head %}
-<script async src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
-<script async src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
-<script async src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
-<script async src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+{# One MediaPipe runtime per page. The legacy @mediapipe/hands solution that
+   used to load here collided with the tasks-vision runtime the face markers
+   use, and hand tracking aborted for good. Both now come from
+   /static/js/vision.js (tasks-vision 0.10.14, vendored). #}
 {% endblock %}
 {% block content %}
 <div class="page-header">
@@ -246,6 +246,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="/static/js/vision.js"></script>
 <script src="/static/js/face-markers.js"></script>
 <script src="/static/js/translator.js"></script>
 {% endblock %}

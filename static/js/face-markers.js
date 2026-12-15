@@ -13,8 +13,6 @@
 (function () {
     const SB = window.SB = window.SB || {};
 
-    const VISION_VERSION = '0.10.14';
-    const VISION_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VISION_VERSION}`;
     const MODEL_URL = '/static/vendor/mediapipe/face_landmarker.task';
 
     const TICK_MS = 70;          // ~14 samples a second
@@ -50,8 +48,10 @@
     async function load() {
         if (loadPromise) return loadPromise;
         loadPromise = (async () => {
-            const vision = await import(`${VISION_BASE}/vision_bundle.mjs`);
-            const fileset = await vision.FilesetResolver.forVisionTasks(`${VISION_BASE}/wasm`);
+            // One MediaPipe runtime for the page: the hand landmarker uses the
+            // same tasks-vision wasm instance, loaded once by static/js/vision.js.
+            if (!SB.vision) throw new Error('vision runtime missing');
+            const { vision, fileset } = await SB.vision.load();
             return vision.FaceLandmarker.createFromOptions(fileset, {
                 baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' },
                 runningMode: 'VIDEO',

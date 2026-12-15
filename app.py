@@ -449,6 +449,22 @@ def send_static(path):
     """Serve static files"""
     return send_from_directory('static', path)
 
+
+@app.route('/static/vendor/mediapipe/tasks-vision/<path:path>')
+def send_vision_runtime(path):
+    """The vendored MediaPipe tasks-vision runtime.
+
+    An ES module has to arrive as JavaScript or the browser refuses to import
+    it, and the wasm has to arrive as application/wasm for the streaming
+    compile path. Flask's guess for .mjs is not dependable, so it is set here.
+    """
+    resp = send_from_directory('static/vendor/mediapipe/tasks-vision', path)
+    if path.endswith('.mjs'):
+        resp.mimetype = 'text/javascript'
+    elif path.endswith('.wasm'):
+        resp.mimetype = 'application/wasm'
+    return resp
+
 @app.route('/api/auth/register', methods=['POST'])
 def auth_register():
     data = request.get_json(silent=True) or request.form

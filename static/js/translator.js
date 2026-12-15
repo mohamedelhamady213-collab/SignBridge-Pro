@@ -3,7 +3,8 @@
  *
  * This module is a faithful port of the original SignBridge Pro ML pipeline
  * (static/main.js). The prediction workflow is preserved EXACTLY:
- *   camera → MediaPipe Hands → captureFrame (28×28 grayscale JPEG)
+ *   camera → MediaPipe HandLandmarker (tasks-vision) → hand-bbox crop
+ *   (28×28 grayscale JPEG)
  *   → 5-frame buffer → POST /api/batch_predict  → stability×3 + threshold
  *   + cooldown → translation. The local heuristic fallback (letters &
  *   sentences modes) is also preserved for when the backend model is offline.
@@ -105,6 +106,7 @@ document.addEventListener('DOMContentLoaded', function () {
         // 'letters' (model output) or 'phrase' (gesture card) — never mixed
         outputKind: 'letters',
         looping: false,
+        retryMode: 'camera',   // 'camera' | 'hands' — what the retry button restarts
         face: { running: false, faceVisible: false, marker: 'none', reason: '' }
     };
 
@@ -243,55 +245,144 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    /* ===== MEDIAPIPE SETUP (original, unchanged) ===== */
-    function initMediaPipe() {
-        if (typeof Hands === 'undefined') return false;
+    /* ===== HAND TRACKING (MediaPipe Tasks Vision) =====
+       One MediaPipe runtime per page: static/js/vision.js loads tasks-vision
+       once, and both the hand landmarker here and the face landmarker in
+       face-markers.js use it. The legacy @mediapipe/hands solution that used
+       to live here brought a second Emscripten runtime, and the two collided:
+       hands aborted with "Module.arguments has been replaced with plain
+       arguments_" and never recovered. Same version as the face layer. */
+    const HAND_MODEL_URL = '/static/vendor/mediapipe/hand_landmarker.task';
+    const TRACKING_WATCHDOG_MS = 8000;
+
+    let handLandmarker = null;
+    let handsLoading = false;
+    let lastVideoTime = -1;
+    let lastDetectAt = 0;
+    let trackingFrames = 0;
+    /* Detection is synchronous and heavy. Twelve frames a second is plenty for
+       a held letter and leaves the page responsive; every animation frame at
+       640x480 pegs the main thread and starves the UI on a phone. */
+    const DETECT_INTERVAL_MS = 80;
+    let trackingWatchdog = null;
+
+    function setBadge(text) {
+        if (els.pipelineBadge) els.pipelineBadge.textContent = text;
+    }
+
+    function createHandLandmarker(vision, fileset, delegate) {
+        return vision.HandLandmarker.createFromOptions(fileset, {
+            baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate: delegate },
+            runningMode: 'VIDEO',
+            numHands: 1,
+            minHandDetectionConfidence: 0.5,
+            minHandPresenceConfidence: 0.5,
+            minTrackingConfidence: 0.5
+        });
+    }
+
+    /* Hand tracking loads on its own clock; the camera never waits for it. */
+    async function ensureHands() {
+        if (handLandmarker) { startProcessLoop(); return; }
+        if (handsLoading) return;
+        handsLoading = true;
+        setBadge(say('loading hand tracking…', 'جارٍ تحميل تتبع اليد…'));
         try {
-            state.hands = new Hands({
-                locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
-            });
-            state.hands.setOptions({
-                maxNumHands: 1,
-                modelComplexity: 1,
-                minDetectionConfidence: 0.5,
-                minTrackingConfidence: 0.5
-            });
-            state.hands.onResults(onResults);
-            clearCameraNotice();
-            if (els.pipelineBadge) els.pipelineBadge.textContent = 'ready';
-            console.log('✅ MediaPipe Hands initialized');
-            return true;
-        } catch (e) {
-            console.error('MediaPipe initialization error:', e);
-            return false;
+            if (!window.SB || !SB.vision) throw new Error('vision runtime missing');
+            const loaded = await SB.vision.load();
+            try {
+                handLandmarker = await createHandLandmarker(loaded.vision, loaded.fileset, 'GPU');
+            } catch (gpuErr) {
+                console.warn('GPU delegate unavailable, falling back to CPU:', gpuErr);
+                handLandmarker = await createHandLandmarker(loaded.vision, loaded.fileset, 'CPU');
+            }
+            state.hands = handLandmarker;
+            handsLoading = false;
+            state.retryMode = 'camera';
+            setBadge('ready');
+            console.log('✅ MediaPipe HandLandmarker (tasks-vision) ready');
+            startProcessLoop();
+        } catch (err) {
+            handsLoading = false;
+            handTrackingFailed(err);
         }
     }
 
-    /* Hand tracking loads on its own clock. The camera never waits for it and
-       never waits for the CDN that serves it: if the runtime does not arrive in
-       ~10 seconds the camera keeps running and the page says so, honestly. */
-    function ensureHands(attempt = 0) {
-        if (state.hands) { startProcessLoop(); return; }
-        if (initMediaPipe()) { startProcessLoop(); return; }
-        if (attempt >= 20) {
-            if (els.pipelineBadge) els.pipelineBadge.textContent = 'no hand tracking';
-            showCameraNotice(say(
-                'Hand tracking did not load, so letters cannot be read right now. The camera still works; reload the page to try again.',
-                'تتبع اليد مش اتحمّل، فالحروف مش هتتقرأ دلوقتي. الكاميرا شغالة عادي؛ أعد تحميل الصفحة للمحاولة تاني.'), 'warning');
-            return;
-        }
-        setTimeout(() => ensureHands(attempt + 1), 500);
+    /* Every hand-tracking failure ends here: an Arabic message with a retry,
+       never a "ready" badge and 0% confidence that never changes again. */
+    function handTrackingFailed(err) {
+        console.error('Hand tracking failed:', err);
+        stopTrackingWatchdog();
+        state.looping = false;
+        handLandmarker = null;
+        state.hands = null;
+        state.retryMode = 'hands';
+        state.frameBuffer = [];
+        setBadge(say('hand tracking stopped', 'تتبع اليد متوقف'));
+        if (els.detectionValue) els.detectionValue.textContent = '-';
+        updateUI('-', 0, []);
+        showCameraNotice(say(
+            'Hand tracking stopped, so letters cannot be read right now. The camera is still on. Press the button below to restart hand tracking.',
+            'تتبع اليد وقف، فالحروف مش هتتقرأ دلوقتي. الكاميرا لسه شغالة. اضغط الزرار اللي تحت لإعادة تشغيل تتبع اليد.'), 'error');
     }
 
-    /* ===== CAPTURE FRAME FOR ML (original, unchanged: 28×28 grayscale) ===== */
-    function captureFrame() {
+    /* A runtime can die without throwing (a wasm abort inside a frame callback
+       is easy to swallow). If no frame comes back in time, say so. */
+    function startTrackingWatchdog() {
+        stopTrackingWatchdog();
+        trackingWatchdog = setTimeout(() => {
+            if (state.isRunning && handLandmarker && trackingFrames === 0) {
+                handTrackingFailed(new Error('no frame processed in ' + TRACKING_WATCHDOG_MS + 'ms'));
+            }
+        }, TRACKING_WATCHDOG_MS);
+    }
+
+    function stopTrackingWatchdog() {
+        if (trackingWatchdog) { clearTimeout(trackingWatchdog); trackingWatchdog = null; }
+    }
+
+    /* ===== CAPTURE THE HAND FOR THE MODEL =====
+       The model was trained on 28×28 grayscale crops in which the hand fills
+       the frame (Sign Language MNIST). Drawing the whole webcam frame into
+       28×28 threw the hand away, and the model answered the same letter for
+       every pose. This takes the landmark bounding box, pads it to a square,
+       crops that square out of the video and resizes it to 28×28. */
+    const CROP_PAD = 1.45;      // square side = longer hand side × this
+    const CROP_MIRROR = true;   // match the mirrored selfie view people sign into
+
+    function handCropBox(landmarks, vw, vh) {
+        let minX = 1, minY = 1, maxX = 0, maxY = 0;
+        for (const p of landmarks) {
+            if (p.x < minX) minX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y > maxY) maxY = p.y;
+        }
+        const x0 = minX * vw, y0 = minY * vh, x1 = maxX * vw, y1 = maxY * vh;
+        let side = Math.max(x1 - x0, y1 - y0) * CROP_PAD;
+        side = Math.max(Math.min(side, Math.min(vw, vh)), 16);
+        const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+        const sx = Math.min(Math.max(cx - side / 2, 0), vw - side);
+        const sy = Math.min(Math.max(cy - side / 2, 0), vh - side);
+        return { sx: sx, sy: sy, side: side };
+    }
+
+    function captureFrame(landmarks) {
+        const video = els.video;
+        const vw = video.videoWidth, vh = video.videoHeight;
+        if (!vw || !vh || !landmarks || !landmarks.length) return null;
+        const box = handCropBox(landmarks, vw, vh);
         const tempCanvas = document.createElement('canvas');
         tempCanvas.width = 28;
         tempCanvas.height = 28;
         const ctx = tempCanvas.getContext('2d');
         ctx.filter = 'grayscale(100%)';
-        ctx.drawImage(els.video, 0, 0, 28, 28);
-        return tempCanvas.toDataURL('image/jpeg', 0.8);
+        if (CROP_MIRROR) {
+            ctx.translate(28, 0);
+            ctx.scale(-1, 1);
+        }
+        ctx.drawImage(video, box.sx, box.sy, box.side, box.side, 0, 0, 28, 28);
+        return tempCanvas.toDataURL('image/jpeg', 0.9);
     }
 
     /* ===== SEND TO BACKEND (original API contract, unchanged) ===== */
@@ -324,7 +415,10 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     /* ===== RESULTS HANDLER (original flow; display mirroring fixed) ===== */
-    function onResults(results) {
+    function onResults(result) {
+        /* tasks-vision result: { landmarks: [[{x,y,z}, …]], worldLandmarks, … } */
+        const landmarks = (result && result.landmarks && result.landmarks[0]) || null;
+        const results = { multiHandLandmarks: landmarks ? [landmarks] : [] };
         const ctx = els.canvas.getContext('2d');
         if (els.video.videoWidth && els.canvas.width !== els.video.videoWidth) {
             els.canvas.width = els.video.videoWidth;
@@ -345,16 +439,19 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
             const landmarks = results.multiHandLandmarks[0];
+            state.missCount = 0;
             if (state.showSkeleton) drawSkeleton(ctx, landmarks);
             drawHandBox(ctx, landmarks);
 
             // ML Backend Prediction (original path)
             if (state.mlBackend && state.modelLoaded && !state.isProcessing) {
-                const frame = captureFrame();
-                state.frameBuffer.push(frame);
-                if (els.pipelineBadge) els.pipelineBadge.textContent = 'buffering';
-                if (state.frameBuffer.length >= state.bufferSize) {
-                    processFrameBuffer();
+                const frame = captureFrame(landmarks);
+                if (frame) {
+                    state.frameBuffer.push(frame);
+                    if (els.pipelineBadge) els.pipelineBadge.textContent = 'buffering';
+                    if (state.frameBuffer.length >= state.bufferSize) {
+                        processFrameBuffer();
+                    }
                 }
             } else {
                 // Fallback to local detection (original heuristics)
@@ -371,7 +468,11 @@ document.addEventListener('DOMContentLoaded', function () {
             updateUI('-', 0, []);
             if (els.detectionValue) els.detectionValue.textContent = '-';
             if (els.pipelineBadge) els.pipelineBadge.textContent = 'no hand';
-            state.frameBuffer = []; // Clear buffer when no hand (original behavior)
+            /* One missed frame is not "no hand": a moving hand drops out of the
+               tracker for a frame or two. Clearing on every miss meant the
+               five-frame buffer almost never filled. */
+            state.missCount = (state.missCount || 0) + 1;
+            if (state.missCount >= 3) { state.frameBuffer = []; state.missCount = 0; }
         }
         ctx.restore();
     }
@@ -892,6 +993,8 @@ document.addEventListener('DOMContentLoaded', function () {
         if (window.SB && SB.faceMarkers) SB.faceMarkers.stop();
         state.isRunning = false;
         state.looping = false;
+        state.retryMode = 'camera';
+        stopTrackingWatchdog();
         clearCameraNotice();
         if (state.stream) {
             state.stream.getTracks().forEach(t => t.stop());
@@ -913,13 +1016,29 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function startProcessLoop() {
-        if (!state.isRunning || !state.hands || state.looping) return;
+        if (!state.isRunning || !handLandmarker || state.looping) return;
         state.looping = true;
-        const step = async () => {
-            if (!state.isRunning || !state.hands) { state.looping = false; return; }
-            try { await state.hands.send({ image: els.video }); }
-            catch (err) { console.error('Processing error:', err); }
-            if (state.isRunning && state.hands) requestAnimationFrame(step);
+        trackingFrames = 0;
+        startTrackingWatchdog();
+        const step = () => {
+            if (!state.isRunning || !handLandmarker) { state.looping = false; return; }
+            try {
+                const now = performance.now();
+                if (els.video.readyState >= 2 && els.video.currentTime !== lastVideoTime
+                        && now - lastDetectAt >= DETECT_INTERVAL_MS) {
+                    lastVideoTime = els.video.currentTime;
+                    lastDetectAt = now;
+                    const result = handLandmarker.detectForVideo(els.video, now);
+                    trackingFrames++;
+                    stopTrackingWatchdog();
+                    onResults(result);
+                }
+            } catch (err) {
+                /* the wasm runtime threw or aborted: surface it instead of looping */
+                handTrackingFailed(err);
+                return;
+            }
+            if (state.isRunning && handLandmarker) requestAnimationFrame(step);
             else state.looping = false;
         };
         requestAnimationFrame(step);
@@ -1163,7 +1282,13 @@ document.addEventListener('DOMContentLoaded', function () {
     function setupEventListeners() {
         els.startBtn?.addEventListener('click', startCamera);
         els.retryCameraBtn?.addEventListener('click', () => {
+            const mode = state.retryMode;
+            state.retryMode = 'camera';
             clearCameraNotice();
+            if (mode === 'hands' && state.isRunning) {
+                ensureHands();      // the camera is fine; only hand tracking needs a restart
+                return;
+            }
             if (els.startOverlay) els.startOverlay.classList.remove('hidden');
             startCamera();
         });
