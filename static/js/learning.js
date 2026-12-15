@@ -257,6 +257,10 @@ document.addEventListener('DOMContentLoaded', function () {
         const search = document.getElementById('phraseSearch');
         let cat = 'all';
 
+        // the badge reports the real number of categories in the data, not a fixed number
+        const catBadge = document.getElementById('phraseCatBadge');
+        if (catBadge) catBadge.innerHTML = `<span>${Data.PHRASE_CATEGORIES.length}</span> <span>categories</span>`;
+
         // build category chips
         Data.PHRASE_CATEGORIES.forEach(c => {
             const b = document.createElement('button');

@@ -110,7 +110,7 @@
         { id: 'goodjob', text: 'Good Job', category: 'Praise', icon: 'award', desc: 'Thumbs up gesture with a smile', gesture: 'Thumb up, move slightly up and down' }
     ];
 
-    /* ---- Phrase library (8 categories) ---- */
+    /* ---- Phrase library (10 categories) ---- */
     const PHRASES = [
         // Greetings
         { id: 'p-hello', cat: 'Greetings', text: 'Hello', desc: 'The classic friendly greeting.', tip: 'Flat hand with fingers together: start at your temple, then move outward with a small wave, palm forward.' },
