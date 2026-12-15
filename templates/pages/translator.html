@@ -85,13 +85,6 @@
                 <div><div class="label">Confidence</div><div class="value" style="font-size:1.1rem" id="badgeConfidence">—</div></div>
             </div>
 
-            <!-- Facial marker chip (non-manual markers) -->
-            <div class="face-chip" id="faceChip" aria-live="polite">
-                <span class="face-chip-dot"></span>
-                <span class="face-chip-label" id="faceChipLabel">Face not visible</span>
-                <span class="face-chip-reason" id="faceChipReason"></span>
-            </div>
-
             <!-- Camera controls -->
             <div class="camera-controls">
                 <button class="control-btn" id="flipBtn" title="Camera tips" aria-label="Camera tips">
@@ -134,6 +127,12 @@
                     <div class="confidence-bar-bg"><div class="confidence-bar-fill" id="confidenceFill"></div></div>
                     <div class="confidence-text" id="confidenceText">0% confidence</div>
                 </div>
+            </div>
+            <!-- Facial marker chip (non-manual markers) -->
+            <div class="face-chip" id="faceChip" aria-live="polite">
+                <span class="face-chip-dot"></span>
+                <span class="face-chip-label" id="faceChipLabel">Face not visible</span>
+                <span class="face-chip-reason" id="faceChipReason"></span>
             </div>
         </div>
 

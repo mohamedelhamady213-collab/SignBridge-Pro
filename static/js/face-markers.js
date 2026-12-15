@@ -202,6 +202,7 @@
          * it never touches the camera or the network.
          */
         simulateFrame(blendshapes, pose) {
+            if (!blendshapes) { faceLost(); return publicState(); }
             const cats = Object.keys(blendshapes || {}).map(k => ({ categoryName: k, score: blendshapes[k] }));
             state.faceVisible = true;
             state.running = true;

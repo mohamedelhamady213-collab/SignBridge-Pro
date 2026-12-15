@@ -320,9 +320,16 @@
         let enrolled = false;
         try {
             const { status, data } = await postJSON('/api/auth/face', undefined);
-            enrolled = !!(status === 200 && data && data.enrolled);
+            if (status === 404) return;                       // feature not on this server
+            if (status === 200 && data && typeof data.enrolled === 'boolean') {
+                enrolled = data.enrolled;
+            } else {
+                // Endpoint exists but answered with a redirect or HTML: offer the
+                // button anyway and let the match endpoint decide.
+                enrolled = true;
+            }
         } catch (e) {
-            return; // no account server or no support: stay silent, password still works
+            return; // no account server: stay silent, password still works
         }
         if (!enrolled) return;
 

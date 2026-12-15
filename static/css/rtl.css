@@ -354,9 +354,7 @@ img, svg, video, canvas { max-width: 100%; }
 
 /* Facial marker chip (non-manual markers) */
 .face-chip {
-    position: absolute;
-    left: 14px;
-    bottom: 96px;
+    margin-top: 12px;
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -368,10 +366,8 @@ img, svg, video, canvas { max-width: 100%; }
     -webkit-backdrop-filter: blur(10px);
     font-size: 0.78rem;
     color: var(--text-secondary);
-    z-index: 3;
-    max-width: calc(100% - 28px);
+    max-width: 100%;
 }
-[dir="rtl"] .face-chip { left: auto; right: 14px; }
 .face-chip-dot {
     width: 8px; height: 8px; border-radius: 50%;
     background: var(--text-muted);
@@ -411,6 +407,6 @@ img, svg, video, canvas { max-width: 100%; }
     border: 1px solid var(--border-soft);
 }
 @media (max-width: 640px) {
-    .face-chip { bottom: 88px; font-size: 0.72rem; padding: 6px 10px; }
+    .face-chip { font-size: 0.72rem; padding: 6px 10px; }
     .face-chip-reason { display: none; }
 }

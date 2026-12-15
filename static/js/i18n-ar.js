@@ -1155,3 +1155,14 @@ window.SB_AR = Object.assign(window.SB_AR || {}, {
 "Nothing to speak yet": "لا يوجد ما يُنطق بعد",
 "Waking the server… this can take up to a minute.": "جارٍ إيقاظ السيرفر… قد يستغرق ذلك حتى دقيقة.",
 });
+
+/* ---------- facial markers ---------- */
+window.SB_AR = Object.assign(window.SB_AR || {}, {
+"Facial markers are coarse: they read brows, mouth and head movement, not full grammar, and they are not trained on Arabic sign language signers.": "علامات الوجه تقريبية: بتقرأ الحواجب والفم وحركة الرأس، مش قواعد كاملة، ومش مدرَّبة على مستخدمي لغة الإشارة العربية.",
+"Face not visible": "الوش مش ظاهر",
+"Face tracking off": "تتبع الوجه متوقف",
+"Neutral": "محايد",
+"Question": "سؤال",
+"Negation": "نفي",
+"Emphasis": "تأكيد",
+});
