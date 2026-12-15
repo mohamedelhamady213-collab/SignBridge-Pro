@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <div class="h-icon">${SB.icon(h.source === 'text-to-sign' ? 'text' : 'camera')}</div>
                     <div class="h-text">
                         <div class="h-title">${h.text || '(empty)'}</div>
-                        <div class="h-meta">${h.source === 'text-to-sign' ? 'Text-to-Sign' : 'Live Translator'} · ${SB.formatDate(h.createdAt)}</div>
+                        <div class="h-meta"><span>${h.source === 'text-to-sign' ? 'Text-to-Sign' : 'Live Translator'}</span> · ${SB.formatDate(h.createdAt)}</div>
                     </div>
                     <span class="badge badge-muted">${(h.text || '').length} chars</span>
                 </div>`).join('');
