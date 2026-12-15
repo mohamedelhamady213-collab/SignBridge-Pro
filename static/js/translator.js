@@ -24,6 +24,8 @@ document.addEventListener('DOMContentLoaded', function () {
         progressFill: document.getElementById('progressFill'),
         loadingText: document.getElementById('loadingText'),
         startOverlay: document.getElementById('startOverlay'),
+        cameraFailure: document.getElementById('cameraFailure'),
+        retryCameraBtn: document.getElementById('retryCameraBtn'),
         currentPrediction: document.getElementById('currentPrediction'),
         badgeConfidence: document.getElementById('badgeConfidence'),
         confidenceFill: document.getElementById('confidenceFill'),
@@ -732,8 +734,14 @@ document.addEventListener('DOMContentLoaded', function () {
         els.cameraError.textContent = text;
         els.cameraError.className = 'camera-error' + (kind ? ' ' + kind : '');
         els.cameraError.hidden = false;
+        /* The start overlay sits on top of the video card. If it stays, the
+           message is there but nobody can see it, so it gets out of the way. */
+        if (els.cameraFailure) els.cameraFailure.hidden = false;
+        if (els.retryCameraBtn) els.retryCameraBtn.hidden = false;
     }
     function clearCameraNotice() {
+        if (els.cameraFailure) els.cameraFailure.hidden = true;
+        if (els.retryCameraBtn) els.retryCameraBtn.hidden = true;
         if (!els.cameraError) return;
         els.cameraError.hidden = true;
         els.cameraError.textContent = '';
@@ -870,7 +878,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 els.startBtn.setAttribute('aria-disabled', 'false');
             }
             if (els.stopBtn) els.stopBtn.disabled = true;
-            els.startOverlay.classList.remove('hidden');
+            if (els.startOverlay) els.startOverlay.classList.add('hidden');
             const message = cameraMessage(code);
             showCameraNotice(message, 'error');
             SB.toast(message, 'error', 8000);
@@ -894,6 +902,8 @@ document.addEventListener('DOMContentLoaded', function () {
         ctx.clearRect(0, 0, els.canvas.width, els.canvas.height);
         els.startOverlay.classList.remove('hidden');
         if (els.startBtn) els.startBtn.disabled = false;
+        if (els.retryCameraBtn) els.retryCameraBtn.hidden = true;
+        if (els.cameraFailure) els.cameraFailure.hidden = true;
         if (els.stopBtn) els.stopBtn.disabled = true;
         state.frameBuffer = [];
         state.isProcessing = false;
@@ -1152,6 +1162,11 @@ document.addEventListener('DOMContentLoaded', function () {
     /* ===== EVENT LISTENERS ===== */
     function setupEventListeners() {
         els.startBtn?.addEventListener('click', startCamera);
+        els.retryCameraBtn?.addEventListener('click', () => {
+            clearCameraNotice();
+            if (els.startOverlay) els.startOverlay.classList.remove('hidden');
+            startCamera();
+        });
         els.stopBtn?.addEventListener('click', stopCamera);
 
         els.modeLetters?.addEventListener('click', () => switchMode('letters'));

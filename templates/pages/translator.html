@@ -79,7 +79,10 @@
                 <p>Allow camera access to begin translation</p>
             </div>
 
-            <p class="camera-error" id="cameraError" role="alert" hidden></p>
+            <div class="camera-failure" id="cameraFailure" hidden>
+                <p class="camera-error" id="cameraError" role="alert" hidden></p>
+                <button class="btn btn-primary" id="retryCameraBtn" type="button" hidden>Try the camera again</button>
+            </div>
 
             <!-- Detection badge -->
             <div class="detection-badge" aria-live="polite">
