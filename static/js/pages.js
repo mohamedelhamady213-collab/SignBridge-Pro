@@ -104,7 +104,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ${SB.icon(n.category === 'learning' ? 'graduation' : n.category === 'tips' ? 'lightbulb' : 'info')}</div>
                     <div style="flex:1">
                         <p class="notif-title">${n.title} <span class="badge badge-muted" style="font-size:0.62rem; margin-left:6px">${n.category}</span></p>
-                        <p class="notif-meta">${n.body} · ${new Date(n.createdAt).toLocaleString()}</p>
+                        <p class="notif-meta">${n.body} · ${SB.formatDate(n.createdAt)}</p>
                     </div>
                     ${n.read ? '' : '<button class="btn btn-ghost btn-sm act-read" style="align-self:center">Mark read</button>'}
                 </div>`).join('');

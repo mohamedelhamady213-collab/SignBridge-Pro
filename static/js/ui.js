@@ -65,6 +65,19 @@
     };
 
 
+
+    /* ---- Locale-aware date formatting (Arabic interface -> ar-EG) ---- */
+    SB.formatDate = function (value, opts) {
+        const d = value instanceof Date ? value : new Date(value);
+        if (isNaN(d.getTime())) return '';
+        const ar = !!(SB.i18n && SB.i18n.lang === 'ar');
+        try {
+            return d.toLocaleString(ar ? 'ar-EG' : undefined, opts);
+        } catch (e) {
+            return d.toLocaleString();
+        }
+    };
+
     /* ---- Sign imagery ----
        Phrases and sentences get a real image of the sign instead of a
        placeholder icon: the phrase spelled with the verified A-Z handshape

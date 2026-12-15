@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <tr data-id="${h.id}">
                 <td><strong>${escapeHtml(h.text) || '(empty)'}</strong></td>
                 <td><span class="badge badge-cyan">${SOURCE_LABEL[h.source] || h.source}</span></td>
-                <td>${new Date(h.createdAt).toLocaleString()}</td>
+                <td>${SB.formatDate(h.createdAt)}</td>
                 <td>
                     <div style="display:flex; gap:6px">
                         <button class="icon-btn act-copy" title="Copy" aria-label="Copy translation" style="width:32px;height:32px">${SB.icon('copy')}</button>
