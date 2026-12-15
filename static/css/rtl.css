@@ -314,3 +314,10 @@ img, svg, video, canvas { max-width: 100%; }
     .recog-switch-wrap .recog-label { width: 100%; }
     .recog-switch-wrap .badge { margin-top: 2px; }
 }
+
+/* Toasts sit at the bottom on phones so they never cover the page header */
+@media (max-width: 640px) {
+    .toast-container { top: auto; bottom: 16px; left: 12px; right: 12px; align-items: stretch; }
+    [dir="rtl"] .toast-container { left: 12px; right: 12px; }
+    .toast { max-width: none; }
+}
