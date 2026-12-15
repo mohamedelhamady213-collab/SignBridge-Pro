@@ -555,3 +555,24 @@ window.SB_AR = Object.assign(window.SB_AR || {}, {
 "24 letters · A–Y (no J/Z)": "24 حرفًا · من A إلى Y (بدون J و Z)",
 "All 26 letters with authentic handshape illustrations. Click any letter for positioning, finger placement and step-by-step learning instructions. J and Z are motion letters: the library teaches them, but the camera cannot recognise them from a single frame.": "كل الحروف الـ26 برسوم يد أصلية. اضغط أي حرف لرؤية وضعه وموضع الأصابع وتعليمات التعلم خطوة بخطوة. الحرفان J و Z حرفا حركة: المكتبة تعلّمهما، لكن الكاميرا لا تستطيع التعرف عليهما من إطار واحد.",
 });
+
+/* ---------- page titles ---------- */
+window.SB_AR = Object.assign(window.SB_AR || {}, {
+"Dashboard — SignBridge Pro": "لوحة التحكم — SignBridge Pro",
+"Live Translator — SignBridge Pro": "المترجم المباشر — SignBridge Pro",
+"Text-to-Sign Studio — SignBridge Pro": "استوديو النص إلى إشارة — SignBridge Pro",
+"Translation History — SignBridge Pro": "سجل الترجمات — SignBridge Pro",
+"Learning Center — SignBridge Pro": "مركز التعلّم — SignBridge Pro",
+"Alphabet Explorer — SignBridge Pro": "مستكشف الأبجدية — SignBridge Pro",
+"Common Phrases — SignBridge Pro": "العبارات الشائعة — SignBridge Pro",
+"Favorites — SignBridge Pro": "المفضلة — SignBridge Pro",
+"Profile — SignBridge Pro": "الملف الشخصي — SignBridge Pro",
+"Notifications — SignBridge Pro": "الإشعارات — SignBridge Pro",
+"Settings — SignBridge Pro": "الإعدادات — SignBridge Pro",
+"Help Center — SignBridge Pro": "مركز المساعدة — SignBridge Pro",
+"About — SignBridge Pro": "عن الموقع — SignBridge Pro",
+"Accessibility — SignBridge Pro": "إمكانية الوصول — SignBridge Pro",
+"Sign In — SignBridge Pro": "تسجيل الدخول — SignBridge Pro",
+"Create Account — SignBridge Pro": "إنشاء حساب — SignBridge Pro",
+"Reset Password — SignBridge Pro": "إعادة تعيين كلمة المرور — SignBridge Pro",
+});

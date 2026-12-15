@@ -13,7 +13,7 @@
     const STORAGE_KEY = 'signbridge.pro.lang';
     const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
     const SKIP_TAGS = { SCRIPT: 1, STYLE: 1, CODE: 1, PRE: 1, KBD: 1, TEXTAREA: 0 };
-    const SKIP_SELECTOR = '[data-no-i18n], .sign-tile, .letter-tile, .prediction-main, .translation-area, #translationOutput, .asl-glyph';
+    const SKIP_SELECTOR = '[data-no-i18n], .sign-tile, .letter-tile, .prediction-main, .asl-glyph';
 
     const norm = (s) => s.replace(/\s+/g, ' ').trim();
 
@@ -24,9 +24,19 @@
     let lang = 'en';
     try { lang = localStorage.getItem(STORAGE_KEY) === 'ar' ? 'ar' : 'en'; } catch (e) { lang = 'en'; }
 
+    let INDEX = null;
+    function buildIndex() {
+        INDEX = {};
+        Object.keys(AR).forEach((key) => {
+            const k = norm(key);
+            if (!(k in INDEX)) INDEX[k] = AR[key];
+        });
+    }
+
     function lookup(key) {
         if (!key || key.length < 2) return null;
-        return Object.prototype.hasOwnProperty.call(AR, key) ? AR[key] : null;
+        if (!INDEX) buildIndex();
+        return Object.prototype.hasOwnProperty.call(INDEX, key) ? INDEX[key] : null;
     }
 
     function translateTextNode(node) {

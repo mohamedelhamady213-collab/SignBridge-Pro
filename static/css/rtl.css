@@ -303,3 +303,14 @@ img, svg, video, canvas { max-width: 100%; }
     padding: 10px 12px;
     margin: 0 0 14px;
 }
+
+/* The off-screen skip link must sit on the clipped side in RTL, otherwise it
+   adds ~10,000px of scrollable width and phone browsers shrink the whole page. */
+[dir="rtl"] .skip-link { left: auto; right: -9999px; }
+
+/* Recognition switch: label on its own line on small phones */
+@media (max-width: 480px) {
+    .recog-switch-wrap { gap: 8px; padding: 12px; }
+    .recog-switch-wrap .recog-label { width: 100%; }
+    .recog-switch-wrap .badge { margin-top: 2px; }
+}
