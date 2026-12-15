@@ -68,7 +68,7 @@ AR_CONFIDENCE_THRESHOLD = 0.90
 # noise image came back as "\u0630" with 0.956 confidence, so a softmax floor alone does not
 # stop confident guesses on out-of-distribution frames. Flip to True once an
 # embedding-distance gate is in place.
-AR_RECOGNITION_ENABLED = True
+AR_RECOGNITION_ENABLED = False
 
 # Out-of-distribution gate. The Arabic model is confidently wrong on frames that are
 # not hands at all (a noise frame scored 0.956 for "\u0630"), so before trusting a
