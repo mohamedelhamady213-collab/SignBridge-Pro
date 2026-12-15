@@ -10,12 +10,18 @@ import os
 import json
 import base64
 import io
+import threading
 import numpy as np
 from datetime import datetime
 from pathlib import Path
-import tensorflow as tf
 from PIL import Image
-import cv2
+
+# TFLite runtime: small and fast. Falls back to TensorFlow's bundled interpreter
+# if tflite-runtime is not installed.
+try:
+    from tflite_runtime.interpreter import Interpreter
+except ImportError:  # pragma: no cover
+    from tensorflow.lite.python.interpreter import Interpreter
 
 # Suppress TensorFlow warnings
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
@@ -35,80 +41,56 @@ ASL_LABELS = {
     24: 'Y', 25: 'Z', 26: 'space'
 }
 
+_model_lock = threading.Lock()
+_interpreter = None
+_input_index = None
+_output_index = None
+
+MODEL_PATHS = [
+    'models/asl_model.tflite',
+]
+
+
 def load_model():
-    """Load trained model"""
-    global model, label_mapping
+    """Load the trained TFLite model once at startup (never per request)."""
+    global model, label_mapping, _interpreter, _input_index, _output_index
 
-    model_paths = [
-        'models/asl_model.keras',
-        'models/asl_model.h5',
-        'models/best_model.h5',
-        'models/asl_model_saved'  # TensorFlow SavedModel directory (as shipped)
-    ]
+    model_path = next((p for p in MODEL_PATHS if os.path.exists(p)), None)
 
-    # Try to load model
-    for path in model_paths:
-        if os.path.exists(path):
-            try:
-                model = tf.keras.models.load_model(path)
-                print(f"✅ Model loaded from: {path}")
-                break
-            except Exception as e:
-                print(f"⚠️  Failed to load {path}: {e}")
-
-    # Fallback: load the shipped TensorFlow SavedModel directory.
-    # Keras 3 cannot open legacy SavedModel dirs, so use tf.saved_model.load and
-    # expose a minimal .predict() adapter — the graph, weights, preprocessing and
-    # prediction logic remain exactly the original ones.
-    if model is None and os.path.isdir('models/asl_model_saved'):
+    if model_path is None:
+        print("\u26a0\ufe0f  No trained model found at models/asl_model.tflite")
+    else:
         try:
-            imported = tf.saved_model.load('models/asl_model_saved')
-            serving = imported.signatures['serving_default']
-
-            class _SavedModelAdapter:
-                """Minimal adapter exposing .predict() on the raw SavedModel.
-                Works with both positional and keyword serving signatures."""
-
-                def __init__(self, fn):
-                    self._fn = fn
-                    _, kwargs_spec = fn.structured_input_signature
-                    self._input_key = next(iter(kwargs_spec)) if kwargs_spec else None
-                    self._mode = None  # discovered on first call
-
-                def predict(self, x, verbose=0):
-                    tensor = tf.convert_to_tensor(x)
-                    if self._mode is None:
-                        try:
-                            out = self._fn(tensor)
-                            self._mode = 'positional'
-                        except (TypeError, ValueError):
-                            out = self._fn({self._input_key: tensor})
-                            self._mode = 'keyword'
-                    elif self._mode == 'positional':
-                        out = self._fn(tensor)
-                    else:
-                        out = self._fn({self._input_key: tensor})
-                    return next(iter(out.values())).numpy()
-
-            model = _SavedModelAdapter(serving)
-            print("✅ Model loaded from SavedModel: models/asl_model_saved")
+            interp = Interpreter(model_path=model_path, num_threads=2)
+            interp.allocate_tensors()
+            _interpreter = interp
+            _input_index = interp.get_input_details()[0]['index']
+            _output_index = interp.get_output_details()[0]['index']
+            model = interp
+            print(f"\u2705 Model loaded from: {model_path}")
         except Exception as e:
-            print(f"⚠️  Failed to load SavedModel directory: {e}")
+            print(f"\u26a0\ufe0f  Failed to load {model_path}: {e}")
+            model = None
 
-    # Load label mapping
     if os.path.exists('models/label_mapping.json'):
         with open('models/label_mapping.json', 'r') as f:
-            label_mapping = json.load(f)
-            # Convert string keys to int
-            label_mapping = {int(k): v for k, v in label_mapping.items()}
+            label_mapping = {int(k): v for k, v in json.load(f).items()}
     else:
         label_mapping = ASL_LABELS
 
     if model is None:
-        print("⚠️  No trained model found! Using mock predictions.")
-        print("   Run: python train_model.py")
+        print("\u26a0\ufe0f  Running without a model: predictions report model_not_loaded.")
 
     return model is not None
+
+
+def _run_model(batch):
+    """Run one batch through the shared TFLite interpreter (thread-safe)."""
+    with _model_lock:
+        _interpreter.set_tensor(_input_index, batch)
+        _interpreter.invoke()
+        return _interpreter.get_tensor(_output_index)
+
 
 def preprocess_image(image_data):
     """Preprocess image for model prediction"""
@@ -149,29 +131,11 @@ def predict_sign(image_data):
     """Predict ASL sign from image"""
 
     if model is None:
-        # Fallback to mock prediction
-        import random
-        classes = list('ABCDEFGHIJKLMNOPQRSTUVWXYZ') + ['space']
-        pred_idx = random.randint(0, 26)
-        confidence = random.uniform(0.75, 0.99)
-
-        # Generate top-3 predictions
-        top3 = []
-        available = list(range(27))
-        available.remove(pred_idx)
-        for _ in range(3):
-            idx = random.choice(available)
-            available.remove(idx)
-            top3.append({
-                'letter': label_mapping.get(idx, ASL_LABELS.get(idx, '?')),
-                'confidence': random.uniform(0.1, 0.4)
-            })
-
+        # No trained model on this server: say so instead of returning random letters.
         return {
-            'success': True,
-            'prediction': label_mapping.get(pred_idx, ASL_LABELS.get(pred_idx, '?')),
-            'confidence': confidence,
-            'top3': top3,
+            'success': False,
+            'error': 'model_not_loaded',
+            'message': 'No trained model is loaded on this server.',
             'model_loaded': False
         }
 
@@ -185,7 +149,7 @@ def predict_sign(image_data):
         }
 
     # Predict
-    predictions = model.predict(processed, verbose=0)
+    predictions = _run_model(processed)
     pred_idx = np.argmax(predictions[0])
     confidence = float(predictions[0][pred_idx])
 
@@ -221,11 +185,24 @@ def send_static(path):
 @app.route('/api/status')
 def status():
     """API status"""
+    classes = list(label_mapping.values()) if label_mapping else list(ASL_LABELS.values())
     return jsonify({
         'status': 'online',
         'model_loaded': model is not None,
-        'model_type': 'CNN' if model else 'Mock',
-        'classes': list(label_mapping.values()) if label_mapping else list(ASL_LABELS.values()),
+        'model_type': 'TFLite CNN (Sign Language MNIST)' if model else 'none',
+        'language': 'en',
+        'languages': {
+            'en': {
+                'model_loaded': model is not None,
+                'model_type': 'TFLite CNN (Sign Language MNIST)',
+                'classes': classes
+            },
+            'ar': {
+                'model_loaded': False,
+                'recognition': 'unavailable'
+            }
+        },
+        'classes': classes,
         'timestamp': datetime.now().isoformat()
     })
 
@@ -233,16 +210,27 @@ def status():
 def predict():
     """Predict ASL sign from image"""
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
+        language = str(data.get('language') or request.args.get('language') or 'en').lower()
 
-        if not data or 'image' not in data:
+        if 'image' not in data:
             return jsonify({
                 'success': False,
-                'error': 'No image provided'
+                'error': 'No image provided',
+                'language': language
             }), 400
 
-        image_data = data['image']
-        result = predict_sign(image_data)
+        if language.startswith('ar'):
+            return jsonify({
+                'success': False,
+                'error': 'recognition_unavailable',
+                'message': 'Arabic sign recognition is not available yet.',
+                'model_loaded': False,
+                'language': 'ar'
+            })
+
+        result = predict_sign(data['image'])
+        result['language'] = 'en'
 
         return jsonify(result)
 
