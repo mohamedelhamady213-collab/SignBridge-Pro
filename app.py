@@ -14,6 +14,7 @@ import io
 import threading
 import sqlite3
 import secrets
+import math
 import numpy as np
 from datetime import datetime
 from pathlib import Path
@@ -134,6 +135,18 @@ def init_db():
             USE_PG = False
     with _db() as conn:
         conn.execute(DDL_SQLITE)
+    _ensure_face_column()
+
+
+def _ensure_face_column():
+    """Add the face descriptor column to databases created before it existed."""
+    ddl = ('ALTER TABLE users ADD COLUMN IF NOT EXISTS face_descriptor TEXT'
+           if USE_PG else 'ALTER TABLE users ADD COLUMN face_descriptor TEXT')
+    try:
+        with _db() as conn:
+            conn.execute(ddl)
+    except Exception:
+        pass  # column already there
 
 
 def current_user():
@@ -474,6 +487,99 @@ def auth_login():
 def auth_logout():
     session.clear()
     return jsonify({'ok': True})
+
+
+# ---- face sign-in (browser-side descriptor, never an image) ----
+# The browser computes a 128-number descriptor from the camera and sends only that.
+# A descriptor identifies a face, so it is stored like a secret and compared with a
+# tight threshold: 0.5 euclidean. 0.6 is loose enough to match the wrong person.
+FACE_MATCH_THRESHOLD = 0.5
+FACE_DESCRIPTOR_LENGTH = 128
+
+
+def _clean_descriptor(value):
+    """Return a list of 128 finite floats, or None if the payload is not one."""
+    if not isinstance(value, list) or len(value) != FACE_DESCRIPTOR_LENGTH:
+        return None
+    out = []
+    for item in value:
+        if isinstance(item, bool) or not isinstance(item, (int, float)):
+            return None
+        num = float(item)
+        if math.isnan(num) or math.isinf(num):
+            return None
+        out.append(num)
+    return out
+
+
+def _face_enrolled(uid):
+    with _db() as conn:
+        row = conn.execute('SELECT face_descriptor FROM users WHERE id = ?', (uid,)).fetchone()
+    return bool(row and row['face_descriptor'])
+
+
+@app.route('/api/auth/face', methods=['GET', 'POST', 'DELETE'])
+@login_required
+def auth_face():
+    user = current_user()
+    if not user:
+        return jsonify({'ok': False, 'error': 'not_signed_in'}), 401
+    uid = user['id']
+
+    if request.method == 'GET':
+        return jsonify({'ok': True, 'enrolled': _face_enrolled(uid)})
+
+    if request.method == 'DELETE':
+        with _db() as conn:
+            conn.execute('UPDATE users SET face_descriptor = NULL WHERE id = ?', (uid,))
+        return jsonify({'ok': True, 'enrolled': False})
+
+    data = request.get_json(silent=True) or {}
+    if 'descriptor' not in data:
+        # the page also uses POST with no body to ask whether a face is enrolled
+        return jsonify({'ok': True, 'enrolled': _face_enrolled(uid)})
+    descriptor = _clean_descriptor(data.get('descriptor'))
+    if descriptor is None:
+        return jsonify({'ok': False, 'error': 'invalid_descriptor'}), 400
+    with _db() as conn:
+        conn.execute('UPDATE users SET face_descriptor = ? WHERE id = ?',
+                     (json.dumps(descriptor), uid))
+    return jsonify({'ok': True, 'enrolled': True})
+
+
+@app.route('/api/auth/face/login', methods=['POST'])
+def auth_face_login():
+    """Sign in by face. Same failure answer for no match and no enrolment, so the
+    response never says whether a given face belongs to an account."""
+    data = request.get_json(silent=True) or {}
+    descriptor = _clean_descriptor(data.get('descriptor'))
+    if descriptor is None:
+        return jsonify({'ok': False, 'error': 'invalid_descriptor'}), 400
+
+    best = None
+    best_distance = None
+    with _db() as conn:
+        rows = conn.execute(
+            'SELECT id, name, email, face_descriptor FROM users WHERE face_descriptor IS NOT NULL'
+        ).fetchall()
+    for row in rows:
+        try:
+            stored = json.loads(row['face_descriptor'])
+        except (TypeError, ValueError):
+            continue
+        if len(stored) != FACE_DESCRIPTOR_LENGTH:
+            continue
+        distance = math.dist([float(x) for x in stored], descriptor)
+        if best_distance is None or distance < best_distance:
+            best_distance = distance
+            best = row
+
+    if best is None or best_distance is None or best_distance >= FACE_MATCH_THRESHOLD:
+        return jsonify({'ok': False, 'error': 'no_match'}), 401
+
+    session.clear()
+    session['uid'] = best['id']
+    return jsonify({'ok': True, 'redirect': '/dashboard'})
 
 
 @app.route('/api/auth/me')
