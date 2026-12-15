@@ -102,7 +102,7 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('profileName').textContent = u ? u.name : 'Guest';
             document.getElementById('profileEmail').textContent = u ? u.email : 'Not signed in — using guest mode';
             document.getElementById('profileAvatar').textContent = (u ? u.name : 'S').trim().charAt(0).toUpperCase();
-            document.getElementById('accSignedIn').textContent = u ? `${u.name} (local)` : 'Guest';
+            document.getElementById('accSignedIn').textContent = u ? u.name : 'Guest';
         }
         syncProfile();
 

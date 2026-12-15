@@ -1123,7 +1123,7 @@ body.light-theme .camera-error.warning {
     padding: 9px 12px;
     margin-top: 2px;
 }
-.phrase-card .phrase-actions { display: flex; gap: 8px; margin-top: 8px; }
+.phrase-card .phrase-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 
 /* --------------------------------------------------------------------------
    Misc pages (settings, profile, help…)
