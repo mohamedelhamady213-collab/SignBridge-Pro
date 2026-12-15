@@ -36,27 +36,104 @@ app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax',
 CORS(app)
 
 # ---- accounts ----
-# SQLite by default. On Render's free tier the filesystem is ephemeral, so accounts
-# live for as long as the container does unless DATABASE_URL points at a managed
-# database. Local runs keep the file on disk, so accounts survive restarts there.
+# DATABASE_URL (a managed Postgres) wins when it is set, so accounts survive a
+# redeploy. Without it the app uses a SQLite file next to app.py: fine locally, but
+# on Render's free tier the filesystem is ephemeral, so accounts would live only as
+# long as the container.
+DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
+USE_PG = DATABASE_URL.startswith(('postgres://', 'postgresql://'))
 DB_PATH = os.environ.get('SIGNBRIDGE_DB', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'signbridge.db'))
+
+DDL_SQLITE = """CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL
+)"""
+
+DDL_PG = """CREATE TABLE IF NOT EXISTS users (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL
+)"""
+
+
+class _PgResult:
+    """Small shim so the sqlite-style call sites keep working on Postgres."""
+
+    def __init__(self, cur):
+        self.lastrowid = None
+        if cur.description is None:
+            self._rows = []
+        else:
+            self._rows = cur.fetchall()
+            if self._rows and 'id' in self._rows[0]:
+                self.lastrowid = self._rows[0]['id']
+
+    def fetchone(self):
+        return self._rows[0] if self._rows else None
+
+    def fetchall(self):
+        return self._rows
+
+
+class _PgConn:
+    """sqlite3-shaped connection over psycopg2: `?` placeholders, dict rows,
+    INSERT ... RETURNING id for lastrowid, commit/rollback on context exit."""
+
+    def __init__(self, url):
+        import psycopg2
+        import psycopg2.extras
+        self._conn = psycopg2.connect(url, connect_timeout=10)
+        self._cur = self._conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+    def execute(self, sql, params=()):
+        q = sql.replace('?', '%s')
+        low = q.lstrip().lower()
+        if low.startswith('insert') and 'returning' not in low:
+            q = q.rstrip().rstrip(';') + ' RETURNING id'
+        self._cur.execute(q, params)
+        return _PgResult(self._cur)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        if exc_type is not None:
+            self._conn.rollback()
+        else:
+            self._conn.commit()
+        self._cur.close()
+        self._conn.close()
+        return False
 
 
 def _db():
+    if USE_PG:
+        return _PgConn(DATABASE_URL)
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
 
 
 def init_db():
+    """Create the accounts table. If Postgres is configured but unreachable, log it
+    and fall back to SQLite rather than taking the whole site down."""
+    global USE_PG
+    if USE_PG:
+        try:
+            with _db() as conn:
+                conn.execute(DDL_PG)
+            print('[db] using Postgres from DATABASE_URL', flush=True)
+            return
+        except Exception as exc:  # noqa: BLE001 - never let the DB take the site down
+            print('[db] Postgres unavailable (%s); falling back to SQLite' % exc.__class__.__name__, flush=True)
+            USE_PG = False
     with _db() as conn:
-        conn.execute('''CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            email TEXT NOT NULL UNIQUE COLLATE NOCASE,
-            password_hash TEXT NOT NULL,
-            created_at TEXT NOT NULL
-        )''')
+        conn.execute(DDL_SQLITE)
 
 
 def current_user():
