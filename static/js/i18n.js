@@ -146,7 +146,13 @@
                     const node = record.target;
                     if (lang === 'ar') {
                         const stored = textOrig.get(node);
-                        if (stored !== undefined && node.nodeValue === stored) return;
+                        if (stored !== undefined) {
+                            // Our own translation firing the observer: ignore it.
+                            const hit = lookup(norm(stored));
+                            const lead = stored.match(/^\s*/)[0];
+                            const tail = stored.match(/\s*$/)[0];
+                            if (node.nodeValue === stored || (hit && node.nodeValue === lead + hit + tail)) return;
+                        }
                         textOrig.delete(node);
                         translateTextNode(node);
                     }
